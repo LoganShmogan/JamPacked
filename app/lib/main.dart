@@ -19,7 +19,10 @@ Future<void> main() async {
     debugPrint('Clerk failed to load: $e');
     return runApp(const _Offline());
   }
+  // Real Clerk only; start() itself is tested with a FakeClerk.
+  // coverage:ignore-start
   start(clerk);
+  // coverage:ignore-end
 }
 
 /// Runs the app once Clerk is ready.
