@@ -137,6 +137,10 @@ a pull request's checks. Later runs are on the Actions tab.
 
 ## How to re-run
 
+> **Not runnable at the moment:** the script and the seed signed in with test-account passwords, which
+> went when sign-in moved to Clerk (November 2026). Both need redoing with the new test accounts. The
+> numbers above are from before Clerk; signing in is now Clerk's, not a password check in Convex.
+
 **Backend timings** need a seeded deployment you don't mind wiping. Never use production: the script
 refuses to, because it signs in as the test accounts and writes records. The way these numbers were
 made, a throwaway local backend with its own data and ports (the Convex CLI's local backend binary,

@@ -63,5 +63,5 @@ Builds:
   sends phones to the right store, and add the download badges ([website.md](website.md))
 
 ## Notes
-- All three front ends (Android, iOS, web) talk to the same Convex backend; the device stores only the
-  session token, so there's no per-platform database to set up.
+- All three front ends (Android, iOS, web) talk to the same Convex backend; the device stores only
+  Clerk's sign-in, so there's no per-platform database to set up.

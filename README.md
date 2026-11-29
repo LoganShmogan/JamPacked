@@ -170,19 +170,12 @@ Prices and Stripe Payment Links live in `web/src/lib/site.ts`. A Stripe webhook 
 in step, and with `BILLING_ENFORCED=true` an unlicensed business is read-only (it can still view and export).
 That's off until billing goes live: see [`docs/issues/billing-stripe.md`](docs/issues/billing-stripe.md).
 
-## Auth: development now, Clerk later
-See `docs/DOCUMENTATION.md` for full documentation.
-
-Accounts are local: passwords are hashed with PBKDF2-SHA256 (100k iterations, per-user salt) in Convex actions
-(`backend/convex/lib/password.ts`), and sessions are random 256-bit tokens with a 7-day expiry. Every function takes
-`sessionToken`; business functions also take `businessId` and check membership via `requireMember`
-(`backend/convex/lib/session.ts`).
-
-To move to Clerk:
-1. Add `backend/convex/auth.config.ts` with your Clerk issuer domain and `applicationID: "convex"`.
-2. Change `getUser` in `lib/session.ts` to use `ctx.auth.getUserIdentity()` and look users up by Clerk subject.
-3. In Flutter, swap the login/register calls in `app/lib/services/auth_service.dart` for `clerk_flutter` sign-in
-   and send the Clerk JWT. Screens only use `AuthService.user`/`token`, so they don't change.
+## Sign-in: Clerk
+Clerk handles accounts, passwords, email verification and resets; Convex keeps the `users` row, memberships,
+roles and all business data. The app and `/admin` send a Clerk JWT (the `convex` JWT template) with every
+call, `backend/convex/auth.config.ts` trusts it, and `getUser` in `backend/convex/lib/session.ts` turns it
+into a user. Business functions take `businessId` and check membership via `requireMember`.
+Setup and keys: [DOCUMENTATION.md §15](docs/DOCUMENTATION.md#15-clerk-setup); security: §9.
 
 ## Notes on the Convex client
 `app/lib/services/convex_client.dart` calls Convex's HTTP API, so it works on web, Android and iOS with no

@@ -22,7 +22,7 @@ export function loadClerk(key: string): Promise<Clerk> {
       const clerk = (window as unknown as { Clerk: Clerk }).Clerk;
       clerk.load().then(() => resolve(clerk), reject);
     };
-    script.onerror = () => reject(new Error("Couldn't load sign-in. Check your connection."));
+    script.onerror = () => reject(new Error("Couldn't load the sign in page. Check your connection."));
     document.head.append(script);
   });
 }

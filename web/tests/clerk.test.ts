@@ -27,7 +27,7 @@ describe("loadClerk", () => {
   test("fails when the script can't be fetched or Clerk can't start", async () => {
     const offline = loadClerk(key);
     script().onerror!(new Event("error"));
-    await expect(offline).rejects.toThrow("Couldn't load sign-in");
+    await expect(offline).rejects.toThrow("Couldn't load the sign in page");
 
     document.head.innerHTML = "";
     (window as { Clerk?: unknown }).Clerk = { load: () => Promise.reject(new Error("bad key")) };

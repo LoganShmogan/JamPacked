@@ -19,7 +19,7 @@ and Google both test with the demo login, so anything broken there is what they 
 - [ ] Sign in with Apple, if Google sign-in is offered on iOS
 - [ ] In-app account deletion works ([account-deletion-and-retention.md](account-deletion-and-retention.md))
 - [ ] Pre-launch audit items closed: test accounts wiped, `SEED_ALLOWED` removed, platform admin accounts
-  for Logan and Tim, session token in secure storage ([pre-launch-audit.md](pre-launch-audit.md))
+  for Logan and Tim, Clerk's sign-in kept in secure storage ([pre-launch-audit.md](pre-launch-audit.md))
 - [ ] Stripe: a real payment unlocked a business end to end ([billing-stripe.md](billing-stripe.md))
 - [ ] Backups running and a restore tested once ([hosting-and-backups.md](hosting-and-backups.md))
 - [ ] Privacy Policy and Terms published, provider list correct ([legal-documents.md](legal-documents.md), [../providers.md](../providers.md))

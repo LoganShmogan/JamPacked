@@ -42,5 +42,5 @@ There's no way for us to see how the business is doing: sign-ups, free NP1 busin
 - [x] Per-business view for support (programme, members, signed up, last activity) without their records
 - [x] Platform admin accounts on the live server for Logan (logan@savepoint.co.nz) and Tim
   (timcoulson5@gmail.com), 27 Oct 2026
-- [ ] A way to change or reset a password (there is none until Clerk; see [clerk-authentication.md](clerk-authentication.md))
-- [ ] Move the `/admin` sign-in to Clerk with [clerk-authentication.md](clerk-authentication.md)
+- [x] A way to change or reset a password: Clerk's sign-in page (branch `clerk-auth`, live once released)
+- [x] Move the `/admin` sign-in to Clerk (branch `clerk-auth`, 29 Nov 2026)

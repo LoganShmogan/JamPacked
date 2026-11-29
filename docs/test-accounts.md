@@ -1,5 +1,9 @@
 # Test accounts
 
+> **Not built any more.** `seed.ts` was removed when sign-in moved to Clerk (November 2026): accounts now
+> live in Clerk, so these can't be created with a shared password. This page is kept as the plan for the
+> new demo and test accounts.
+
 The accounts `backend/convex/seed.ts` builds on a deployment that isn't live yet. Use them to try the app,
 take screenshots, demo it, and test each kind of business and each role. How to run the seed:
 [DOCUMENTATION.md §14](DOCUMENTATION.md#14-deployment).

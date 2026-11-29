@@ -23,7 +23,7 @@ function ago(t: number | null) {
 export default function AdminPage() {
   const [clerk, setClerk] = useState<Clerk | null>(null);
   const [data, setData] = useState<Overview | null>(null);
-  const [error, setError] = useState<string | null>(clerkKey ? null : "Sign-in isn't set up: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY is missing.");
+  const [error, setError] = useState<string | null>(clerkKey ? null : "Signing in isn't set up: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY is missing.");
   const [busy, setBusy] = useState(false);
 
   // Clerk tokens last a minute, so each load gets a fresh one. `first` links the Clerk sign-in to the

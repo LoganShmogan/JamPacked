@@ -122,9 +122,9 @@ describe("signing in", () => {
   });
 
   test("Clerk failing to load says so", async () => {
-    clerk.load.mockRejectedValue(new Error("Couldn't load sign-in. Check your connection."));
+    clerk.load.mockRejectedValue(new Error("Couldn't load the sign in page. Check your connection."));
     render(<AdminPage />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load sign-in");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the sign in page");
     expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
   });
 
