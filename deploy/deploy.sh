@@ -23,7 +23,7 @@ echo "==> Building web app"
 rm -rf "$ROOT/app/build/web"   # flutter build web leaves files from earlier builds behind
 (cd "$ROOT/app" && flutter build web --release --dart-define=CONVEX_URL=$URL --dart-define=CLERK_PUBLISHABLE_KEY=$CLERK_KEY)
 echo "==> Building website"
-(cd "$ROOT/web" && npm ci && NEXT_PUBLIC_CONVEX_URL=$URL npm run build)
+(cd "$ROOT/web" && npm ci && NEXT_PUBLIC_CONVEX_URL=$URL NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$CLERK_KEY npm run build)
 
 # --branch main: a production deployment (the projects' production branch), live straight away.
 echo "==> Uploading to Cloudflare Pages"

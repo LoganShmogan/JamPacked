@@ -5,10 +5,21 @@ import { ConvexError } from "convex/values";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Overview } from "@/lib/convex";
 
-const convex = vi.hoisted(() => ({ query: vi.fn(), action: vi.fn(), mutation: vi.fn() }));
+const convex = vi.hoisted(() => ({ query: vi.fn(), mutation: vi.fn(), setAuth: vi.fn(), clearAuth: vi.fn() }));
 vi.mock("@/lib/convex", () => ({
   convex,
-  fns: { login: "auth:login", logout: "auth:logout", overview: "platform:overview" },
+  fns: { signIn: "auth:signIn", overview: "platform:overview" },
+}));
+// A stand-in for Clerk JS: `user` is set when signed in.
+const clerk = vi.hoisted(() => ({
+  key: "pk_test_x" as string | undefined,
+  js: { user: null as object | null, redirectToSignIn: vi.fn(), signOut: vi.fn() },
+  load: vi.fn(),
+}));
+vi.mock("@/lib/clerk", () => ({
+  get clerkKey() { return clerk.key; },
+  loadClerk: clerk.load,
+  convexToken: async () => "jwt",
 }));
 import AdminPage from "@/app/admin/page";
 
@@ -50,108 +61,84 @@ function overview(over: Partial<Overview["businesses"]> = {}, list?: Overview["b
   };
 }
 
-async function signIn(email = "logan@savepoint.co.nz", password = "secret123") {
-  const user = userEvent.setup();
-  await user.type(screen.getByPlaceholderText("Email"), email);
-  await user.type(screen.getByPlaceholderText("Password"), password);
-  await user.click(screen.getByRole("button", { name: "Sign in" }));
-  return user;
-}
-
 beforeEach(() => {
-  convex.query.mockReset();
-  convex.action.mockReset();
-  convex.mutation.mockReset();
-  vi.restoreAllMocks();
+  for (const f of [convex.query, convex.mutation, convex.setAuth, convex.clearAuth, clerk.js.redirectToSignIn, clerk.js.signOut, clerk.load]) f.mockReset();
+  clerk.key = "pk_test_x";
+  clerk.js.user = null;
+  clerk.load.mockResolvedValue(clerk.js);
+  clerk.js.signOut.mockImplementation(async () => { clerk.js.user = null; });
+  convex.mutation.mockResolvedValue({ _id: "u1" });
 });
 
 describe("signing in", () => {
-  test("a platform admin sees the dashboard, and the token is kept for this tab", async () => {
-    convex.action.mockResolvedValue({ token: "tok" });
-    convex.query.mockResolvedValue(overview());
+  test("signed out: Sign in goes to Clerk's page once Clerk has loaded", async () => {
     render(<AdminPage />);
-    await signIn();
-    expect(await screen.findByRole("heading", { name: "Owner dashboard" })).toBeInTheDocument();
-    expect(convex.action).toHaveBeenCalledWith("auth:login", { email: "logan@savepoint.co.nz", password: "secret123" });
-    expect(convex.query).toHaveBeenCalledWith("platform:overview", { sessionToken: "tok", taskDays: 30 });
-    expect(sessionStorage.getItem("jampacked-admin-token")).toBe("tok");
-    expect(screen.queryByPlaceholderText("Email")).not.toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Sign in" });
+    expect(button).toBeDisabled(); // until Clerk loads
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(clerk.load).toHaveBeenCalledWith("pk_test_x");
+    await userEvent.setup().click(button);
+    expect(clerk.js.redirectToSignIn).toHaveBeenCalled();
+    expect(convex.query).not.toHaveBeenCalled();
   });
 
-  test("shows 'Signing in…' while waiting", async () => {
-    let finish!: (v: { token: string }) => void;
-    convex.action.mockReturnValue(new Promise((r) => (finish = r)));
+  test("back from Clerk as a platform admin: links the account once and shows the dashboard", async () => {
+    clerk.js.user = {};
     convex.query.mockResolvedValue(overview());
     render(<AdminPage />);
-    await signIn();
-    expect(screen.getByRole("button", { name: "Signing in…" })).toBeDisabled();
-    await act(async () => finish({ token: "tok" }));
+    expect(await screen.findByText("Businesses by programme")).toBeInTheDocument();
+    expect(convex.setAuth).toHaveBeenCalledWith("jwt");
+    expect(convex.mutation).toHaveBeenCalledExactlyOnceWith("auth:signIn", {});
+    expect(convex.query).toHaveBeenCalledWith("platform:overview", { taskDays: 30 });
+  });
+
+  test("shows 'Loading…' while waiting", async () => {
+    clerk.js.user = {};
+    let finish!: (v: Overview) => void;
+    convex.query.mockReturnValue(new Promise((r) => (finish = r)));
+    render(<AdminPage />);
+    expect(await screen.findByRole("button", { name: "Loading…" })).toBeDisabled();
+    await act(async () => finish(overview()));
     expect(await screen.findByText("Businesses by programme")).toBeInTheDocument();
   });
 
-  test("a wrong password shows the server's message and keeps the email", async () => {
-    convex.action.mockRejectedValue(new ConvexError("Incorrect email or password"));
-    render(<AdminPage />);
-    await signIn("tim@example.com");
-    expect(await screen.findByRole("alert")).toHaveTextContent("Incorrect email or password");
-    expect(screen.getByPlaceholderText("Email")).toHaveValue("tim@example.com");
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
-  });
-
-  test("a customer gets in but is refused the numbers", async () => {
-    convex.action.mockResolvedValue({ token: "tok" });
+  test("a customer is refused the numbers and can sign out", async () => {
+    clerk.js.user = {};
     convex.query.mockRejectedValue(new ConvexError("Only JamPacked staff can see this"));
     render(<AdminPage />);
-    await signIn();
     expect(await screen.findByRole("alert")).toHaveTextContent("Only JamPacked staff can see this");
-  });
-
-  test("network failures and odd errors still say something", async () => {
-    convex.action.mockRejectedValueOnce(new Error("Failed to fetch")).mockRejectedValueOnce("??");
-    render(<AdminPage />);
-    const user = await signIn();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to fetch");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
-  });
-});
-
-describe("an earlier sign-in in this tab", () => {
-  test("is picked up on load", async () => {
-    sessionStorage.setItem("jampacked-admin-token", "old");
-    convex.query.mockResolvedValue(overview());
-    render(<AdminPage />);
-    expect(await screen.findByText("Businesses by programme")).toBeInTheDocument();
-    expect(convex.query).toHaveBeenCalledWith("platform:overview", { sessionToken: "old", taskDays: 30 });
-  });
-
-  test("is forgotten when it has expired", async () => {
-    sessionStorage.setItem("jampacked-admin-token", "old");
-    convex.query.mockRejectedValue(new ConvexError("Not signed in or session expired"));
-    render(<AdminPage />);
-    await waitFor(() => expect(sessionStorage.getItem("jampacked-admin-token")).toBeNull());
-    expect(screen.getByPlaceholderText("Email")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Sign out" }));
+    expect(clerk.js.signOut).toHaveBeenCalled();
+    expect(convex.clearAuth).toHaveBeenCalled();
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeEnabled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  test("the page still works when the browser blocks storage", async () => {
-    const blocked = () => { throw new DOMException("blocked", "SecurityError"); };
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
-    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(blocked);
-    convex.action.mockResolvedValue({ token: "tok" });
-    convex.query.mockResolvedValue(overview());
-    convex.mutation.mockResolvedValue(null);
+  test("network failures and odd errors still say something", async () => {
+    clerk.js.user = {};
+    convex.mutation.mockRejectedValueOnce("??");
     render(<AdminPage />);
-    const user = await signIn();
-    await user.click(await screen.findByRole("button", { name: "Sign out" }));
-    expect(screen.getByPlaceholderText("Email")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
+  });
+
+  test("Clerk failing to load says so", async () => {
+    clerk.load.mockRejectedValue(new Error("Couldn't load sign-in. Check your connection."));
+    render(<AdminPage />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load sign-in");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
+  });
+
+  test("a build without the Clerk key says what's missing", async () => {
+    clerk.key = undefined;
+    render(<AdminPage />);
+    expect(screen.getByRole("alert")).toHaveTextContent("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY is missing");
+    expect(clerk.load).not.toHaveBeenCalled();
   });
 });
 
 describe("the dashboard", () => {
   async function shown(data = overview()) {
-    sessionStorage.setItem("jampacked-admin-token", "tok");
+    clerk.js.user = {};
     convex.query.mockResolvedValue(data);
     render(<AdminPage />);
     await screen.findByText("Businesses by programme");
@@ -188,11 +175,11 @@ describe("the dashboard", () => {
     convex.query.mockResolvedValue({ ...overview(), taskDays: 90 });
     await user.click(screen.getByRole("button", { name: "90 days" }));
     expect(await screen.findByRole("heading", { name: "How long tasks take, last 90 days" })).toBeInTheDocument();
-    expect(convex.query).toHaveBeenLastCalledWith("platform:overview", { sessionToken: "tok", taskDays: 90 });
+    expect(convex.query).toHaveBeenLastCalledWith("platform:overview", { taskDays: 90 });
     expect(screen.getByRole("columnheader", { name: "Against the 90 days before" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Refresh" }));
     await waitFor(() => expect(convex.query).toHaveBeenCalledTimes(3));
-    expect(convex.query).toHaveBeenLastCalledWith("platform:overview", { sessionToken: "tok", taskDays: 90 });
+    expect(convex.query).toHaveBeenLastCalledWith("platform:overview", { taskDays: 90 });
   });
 
   test("no archived note when nothing is archived", async () => {
@@ -256,14 +243,14 @@ describe("the dashboard", () => {
     convex.query.mockRejectedValueOnce(new ConvexError("Not signed in or session expired"));
     await user.click(screen.getByRole("button", { name: "Refresh" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Not signed in or session expired");
+    expect(convex.mutation).toHaveBeenCalledTimes(1); // the account is linked once, not on every refresh
   });
 
-  test("Sign out ends the session, even if the server can't be reached", async () => {
+  test("Sign out signs out of Clerk and back to the sign-in button", async () => {
     const user = await shown();
-    convex.mutation.mockRejectedValue(new Error("offline"));
     await user.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(convex.mutation).toHaveBeenCalledWith("auth:logout", { sessionToken: "tok" });
-    expect(await screen.findByPlaceholderText("Email")).toBeInTheDocument();
-    expect(sessionStorage.getItem("jampacked-admin-token")).toBeNull();
+    expect(clerk.js.signOut).toHaveBeenCalled();
+    expect(convex.clearAuth).toHaveBeenCalled();
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
   });
 });
