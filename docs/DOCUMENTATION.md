@@ -948,7 +948,7 @@ Sign-in is Clerk's (§9). Each Clerk **instance** pairs with one Convex deployme
 | Clerk instance | Publishable key | Convex deployment (`CLERK_JWT_ISSUER_DOMAIN`) |
 |---|---|---|
 | Development (`creative-pheasant-2405.clerk.accounts.dev`) | `pk_test_…`, the default in `app/lib/config.dart` and `web/.env.example` | dev `insightful-dodo-192`, and any local backend |
-| Production (jampacked.co.nz) | `pk_live_…`, `CLERK_KEY` in `deploy/deploy.sh` | production `adjoining-alligator-324` |
+| Production (`clerk.jampacked.co.nz`) | `pk_live_…`, `CLERK_KEY` in `deploy/deploy.sh` | production `adjoining-alligator-324` |
 
 **Clerk dashboard settings** (repeat for each instance; production starts empty):
 1. **User & authentication:** email with password; **verify at sign-up** on; **first and last name** required.

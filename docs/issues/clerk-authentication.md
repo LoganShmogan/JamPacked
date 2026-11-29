@@ -1,6 +1,6 @@
 # Move sign-in to Clerk
 
-**Priority:** High · **Status:** In progress, branch `clerk-auth` (development instance working, 29 Nov 2026)
+**Priority:** High · **Status:** Ready to release, branch `clerk-auth` (development and production instances set up, 29 Nov 2026)
 
 ## Problem
 Sign-in was the development system: passwords hashed in Convex and session tokens. Known gaps:
@@ -32,10 +32,11 @@ How it works: [DOCUMENTATION.md §9](../DOCUMENTATION.md#9-authentication-roles-
 
 ## To do
 - [ ] Test `clerk_flutter` sign-in on an Android phone (and iOS when there's a Mac)
-- [ ] Clerk production instance: **Go to prod** with `jampacked.co.nz`, DNS records in Cloudflare (DNS only),
-  redo the dashboard settings (§15)
-- [ ] `CLERK_JWT_ISSUER_DOMAIN` on production Convex (dashboard), `pk_live_` key in `CLERK_KEY` in
-  `deploy/deploy.sh` (deploys refuse to run until it's set), then merge and release
+- [x] Clerk production instance (cloned from development) on `jampacked.co.nz`: `clerk.`, `accounts.` and the
+  three email records in Cloudflare (DNS only), SSL issued; `convex` JWT template; social sign-in off
+- [x] `CLERK_JWT_ISSUER_DOMAIN=https://clerk.jampacked.co.nz` on production Convex, `pk_live_` key in
+  `CLERK_KEY` in `deploy/deploy.sh`
+- [ ] Merge and release; then Logan and Tim sign up on production and get `platform:setPlatformAdmin`
 - [ ] Keep `clerk_flutter`'s sign-in in secure storage (a `flutter_secure_storage` persistor), before the
   store release ([pre-launch-audit.md](pre-launch-audit.md))
 - [ ] Production native apps in Clerk: Android package and iOS bundle id
