@@ -7,8 +7,8 @@ import { areaKind } from "./schema";
 /** Where a farm grows or raises what it harvests: paddocks, blocks, glasshouses, hives, herds. */
 export const list = query({
   args: { ...scoped, includeInactive: v.optional(v.boolean()) },
-  handler: async (ctx, { sessionToken, businessId, includeInactive }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, includeInactive }) => {
+    await requireMember(ctx, businessId);
     const all = await ctx.db.query("areas").withIndex("by_business", (q) => q.eq("businessId", businessId)).collect();
     return all.filter((a) => includeInactive || a.active).sort((a, b) => a.name.localeCompare(b.name));
   },
@@ -16,8 +16,8 @@ export const list = query({
 
 export const create = mutation({
   args: { ...scoped, name: v.string(), kind: areaKind, notes: v.optional(v.string()) },
-  handler: async (ctx, { sessionToken, businessId, name, kind, notes }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, name, kind, notes }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     if (!name.trim()) throw new ConvexError("Name the area");
     const id = await ctx.db.insert("areas", {
       businessId,
@@ -42,8 +42,8 @@ export const update = mutation({
     notes: v.optional(v.string()),
     active: v.optional(v.boolean()),
   },
-  handler: async (ctx, { sessionToken, businessId, id, ...patch }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, id, ...patch }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     const before = inBusiness(await ctx.db.get(id), businessId, "Area");
     if (patch.name !== undefined && !patch.name.trim()) throw new ConvexError("Name the area");
     const changes = diff(before, patch);

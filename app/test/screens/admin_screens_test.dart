@@ -46,7 +46,6 @@ void main() {
         'entityType': null,
         'limit': 500,
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
       await tester.tap(find.text('Goods in'));
       await tester.pumpAndSettle();
@@ -174,7 +173,6 @@ void main() {
         'userId': 'u2',
         'role': 'manager',
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
       expect(find.text('Member updated'), findsOneWidget);
 
@@ -186,7 +184,6 @@ void main() {
         'userId': 'u3',
         'active': true,
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
     });
 
@@ -220,7 +217,6 @@ void main() {
           'email': 'kim@x.co',
           'role': 'manager',
           'businessId': 'b1',
-          'sessionToken': 'tok',
         });
         expect(find.text(message), findsOneWidget);
       });
@@ -318,7 +314,6 @@ void main() {
         'region': 'Victoria',
         'operation': 'mixed',
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
       expect(find.text('Settings saved'), findsOneWidget);
     });
@@ -362,7 +357,6 @@ void main() {
       expect(convex.callsTo('businesses:setArchived').single.args, {
         'archived': true,
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
       expect(auth.business, isNull);
       expect(convex.callsTo('businesses:mine'), hasLength(1));
@@ -392,7 +386,6 @@ void main() {
       expect(convex.callsTo('businesses:setArchived').single.args, {
         'archived': false,
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
       expect(find.text('Business restored'), findsOneWidget);
       expect(find.text('Archive this business'), findsOneWidget);

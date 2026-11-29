@@ -6,6 +6,9 @@
 set -euo pipefail
 : "${CONVEX_DEPLOY_KEY:?}" "${CLOUDFLARE_API_TOKEN:?}" "${CLOUDFLARE_ACCOUNT_ID:?}"
 URL=https://adjoining-alligator-324.ap-southeast-2.convex.cloud   # production, Sydney
+# Clerk production publishable key (pk_live_, public). Must match CLERK_JWT_ISSUER_DOMAIN on production Convex.
+CLERK_KEY=
+: "${CLERK_KEY:?Set CLERK_KEY in deploy.sh to the Clerk production key first (docs/issues/clerk-authentication.md)}"
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 VERSION=$(sed -n 's/^version: //p' "$ROOT/app/pubspec.yaml")   # e.g. 0.1.0+2 (scripts/prepare-release.sh)
 WRANGLER="npx --yes wrangler@4.168.0"
@@ -18,7 +21,7 @@ echo "==> Pushing Convex functions"
 
 echo "==> Building web app"
 rm -rf "$ROOT/app/build/web"   # flutter build web leaves files from earlier builds behind
-(cd "$ROOT/app" && flutter build web --release --dart-define=CONVEX_URL=$URL)
+(cd "$ROOT/app" && flutter build web --release --dart-define=CONVEX_URL=$URL --dart-define=CLERK_PUBLISHABLE_KEY=$CLERK_KEY)
 echo "==> Building website"
 (cd "$ROOT/web" && npm ci && NEXT_PUBLIC_CONVEX_URL=$URL npm run build)
 

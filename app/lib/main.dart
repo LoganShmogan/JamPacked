@@ -6,12 +6,26 @@ import 'screens/business_picker_screen.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'services/auth_service.dart';
+import 'services/clerk/clerk.dart';
 import 'services/convex_client.dart';
 import 'theme.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final Clerk clerk;
+  try {
+    clerk = await Clerk.load(clerkPublishableKey);
+  } catch (e) {
+    debugPrint('Clerk failed to load: $e');
+    return runApp(const _Offline());
+  }
+  start(clerk);
+}
+
+/// Runs the app once Clerk is ready.
+void start(Clerk clerk) {
   final convex = ConvexClient(convexUrl);
-  final auth = AuthService(convex)..restore();
+  final auth = AuthService(convex, clerk)..restore();
   runApp(
     MultiProvider(
       providers: [
@@ -33,6 +47,7 @@ class JamPackedApp extends StatelessWidget {
       title: 'JamPacked',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      builder: (_, child) => auth.clerk.wrap(child!),
       home: auth.loading
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : auth.user == null
@@ -42,4 +57,27 @@ class JamPackedApp extends StatelessWidget {
           : HomeShell(key: ValueKey(auth.business!.id)),
     );
   }
+}
+
+/// Sign-in couldn't start (no connection on launch).
+class _Offline extends StatelessWidget {
+  const _Offline();
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: buildTheme(),
+    home: Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text("Can't reach JamPacked. Check your connection."),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: main, child: const Text('Try again')),
+          ],
+        ),
+      ),
+    ),
+  );
 }

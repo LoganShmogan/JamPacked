@@ -16,8 +16,8 @@ const fields = {
 
 export const list = query({
   args: { ...scoped, includeInactive: v.optional(v.boolean()) },
-  handler: async (ctx, { sessionToken, businessId, includeInactive }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, includeInactive }) => {
+    await requireMember(ctx, businessId);
     const all = await ctx.db.query("suppliers").withIndex("by_business_name", (q) => q.eq("businessId", businessId)).collect();
     return includeInactive ? all : all.filter((s) => s.active);
   },
@@ -25,8 +25,8 @@ export const list = query({
 
 export const get = query({
   args: { ...scoped, id: v.id("suppliers") },
-  handler: async (ctx, { sessionToken, businessId, id }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id }) => {
+    await requireMember(ctx, businessId);
     const supplier = await ctx.db.get(id);
     if (!supplier || supplier.businessId !== businessId) return null;
     const recent = await ctx.db
@@ -40,8 +40,8 @@ export const get = query({
 
 export const create = mutation({
   args: { ...scoped, ...fields },
-  handler: async (ctx, { sessionToken, businessId, ...data }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, ...data }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     if (!data.name.trim()) throw new ConvexError("Supplier name is required");
     const id = await ctx.db.insert("suppliers", { ...data, businessId, active: true, createdAt: Date.now() });
     await logAudit(ctx, user, {
@@ -70,8 +70,8 @@ export const update = mutation({
     approvalNotes: v.optional(v.string()),
     active: v.optional(v.boolean()),
   },
-  handler: async (ctx, { sessionToken, businessId, id, ...patch }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, id, ...patch }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     const before = inBusiness(await ctx.db.get(id), businessId, "Supplier");
     const changes = diff(before, patch);
     await ctx.db.patch(id, patch);

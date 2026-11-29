@@ -20,6 +20,10 @@ class ConvexClient {
   final String baseUrl;
   final changes = ValueNotifier<int>(0);
 
+  /// The signed-in user's Clerk JWT (the `convex` template), sent as a bearer token so Convex
+  /// knows who is calling. Set by [AuthService]; null or returning null means signed out.
+  Future<String?> Function()? authToken;
+
   Future<dynamic> query(String path, [Map<String, dynamic> args = const {}]) =>
       _call('query', path, args);
 
@@ -48,9 +52,13 @@ class ConvexClient {
   ) async {
     final http.Response res;
     try {
+      final jwt = await authToken?.call();
       res = await http.post(
         Uri.parse('$baseUrl/api/$kind'),
-        headers: {'content-type': 'application/json'},
+        headers: {
+          'content-type': 'application/json',
+          if (jwt != null) 'authorization': 'Bearer $jwt',
+        },
         body: jsonEncode({
           'path': path,
           'args': _clean(args),

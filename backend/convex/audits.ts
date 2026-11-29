@@ -9,8 +9,8 @@ import { answerValue } from "./schema";
 
 export const templates = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    const { business } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    const { business } = await requireMember(ctx, businessId);
     return allTemplates(await loadModule(ctx, business)).map(({ questions, ...t }) => ({
       ...t,
       questionCount: questions.length,
@@ -21,8 +21,8 @@ export const templates = query({
 
 export const list = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    await requireMember(ctx, businessId);
     const audits = await ctx.db
       .query("audits")
       .withIndex("by_business_startedAt", (q) => q.eq("businessId", businessId))
@@ -38,8 +38,8 @@ export const list = query({
 
 export const get = query({
   args: { ...scoped, id: v.id("audits") },
-  handler: async (ctx, { sessionToken, businessId, id }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id }) => {
+    await requireMember(ctx, businessId);
     const audit = await ctx.db.get(id);
     return audit?.businessId === businessId ? audit : null;
   },
@@ -54,8 +54,8 @@ export const start = mutation({
     periodEnd: v.optional(v.number()),
     tzOffsetMinutes: v.optional(v.number()),
   },
-  handler: async (ctx, { sessionToken, businessId, templateKey, tzOffsetMinutes, ...p }) => {
-    const { user, business } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, templateKey, tzOffsetMinutes, ...p }) => {
+    const { user, business } = await requireMember(ctx, businessId);
     const template = allTemplates(await loadModule(ctx, business)).find((t) => t.key === templateKey);
     if (!template) throw new ConvexError("Unknown audit template");
     const periodEnd = p.periodEnd ?? Date.now();
@@ -113,8 +113,8 @@ export const answer = mutation({
     value: answerValue,
     notes: v.optional(v.string()),
   },
-  handler: async (ctx, { sessionToken, businessId, id, questionId, value, notes }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id, questionId, value, notes }) => {
+    const { user } = await requireMember(ctx, businessId);
     const audit = inBusiness(await ctx.db.get(id), businessId, "Audit");
     if (audit.status === "completed") throw new ConvexError("Completed audits are locked");
     const prev = audit.answers.find((a) => a.questionId === questionId);
@@ -139,8 +139,8 @@ export const answer = mutation({
 /** Re-run auto-fill for answers nobody has manually changed (e.g. after more deliveries came in). */
 export const refreshAutoFill = mutation({
   args: { ...scoped, id: v.id("audits") },
-  handler: async (ctx, { sessionToken, businessId, id }) => {
-    const { user, business } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id }) => {
+    const { user, business } = await requireMember(ctx, businessId);
     const audit = inBusiness(await ctx.db.get(id), businessId, "Audit");
     if (audit.status === "completed") throw new ConvexError("Completed audits are locked");
     // A template can disappear if the business changes programme: then nothing auto-fills.
@@ -168,8 +168,8 @@ export const refreshAutoFill = mutation({
 
 export const complete = mutation({
   args: { ...scoped, id: v.id("audits") },
-  handler: async (ctx, { sessionToken, businessId, id }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id }) => {
+    const { user } = await requireMember(ctx, businessId);
     const audit = inBusiness(await ctx.db.get(id), businessId, "Audit");
     if (audit.status === "completed") return;
     const unanswered = audit.answers.filter((a) => a.value === null && a.type === "yesno");

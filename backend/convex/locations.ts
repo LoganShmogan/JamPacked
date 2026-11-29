@@ -7,8 +7,8 @@ import { locationKind } from "./schema";
 /** Where stock is kept: chillers, freezers, dry store, display. */
 export const list = query({
   args: { ...scoped, includeInactive: v.optional(v.boolean()) },
-  handler: async (ctx, { sessionToken, businessId, includeInactive }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, includeInactive }) => {
+    await requireMember(ctx, businessId);
     const all = await ctx.db.query("locations").withIndex("by_business", (q) => q.eq("businessId", businessId)).collect();
     return all.filter((l) => includeInactive || l.active).sort((a, b) => a.name.localeCompare(b.name));
   },
@@ -16,8 +16,8 @@ export const list = query({
 
 export const create = mutation({
   args: { ...scoped, name: v.string(), kind: locationKind },
-  handler: async (ctx, { sessionToken, businessId, name, kind }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, name, kind }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     if (!name.trim()) throw new ConvexError("Location name is required");
     const id = await ctx.db.insert("locations", { businessId, name: name.trim(), kind, active: true, createdAt: Date.now() });
     await logAudit(ctx, user, { businessId, action: "create", entityType: "location", entityId: id, summary: `Added location ${name.trim()} (${kind})` });
@@ -33,8 +33,8 @@ export const update = mutation({
     kind: v.optional(locationKind),
     active: v.optional(v.boolean()),
   },
-  handler: async (ctx, { sessionToken, businessId, id, ...patch }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, id, ...patch }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     const before = inBusiness(await ctx.db.get(id), businessId, "Location");
     if (patch.name !== undefined && !patch.name.trim()) throw new ConvexError("Location name is required");
     const changes = diff(before, patch);

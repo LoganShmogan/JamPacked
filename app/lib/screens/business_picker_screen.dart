@@ -164,18 +164,17 @@ class _AddBusinessScreenState extends State<AddBusinessScreen> {
     final auth = context.auth;
     final nav = Navigator.of(context);
     final id = await context.run(
-      () => context.convex.mutation('businesses:create', {
-        ...business,
-        'sessionToken': auth.token,
-      }),
+      () => context.convex.mutation('businesses:create', business),
     );
     if (id == null) {
       if (mounted) setState(() => _busy = false);
       return;
     }
+    final first = auth.businesses.isEmpty;
     await auth.loadBusinesses();
     nav.popUntil((r) => r.isFirst);
     await auth.selectBusiness(auth.businesses.firstWhere((b) => b.id == id));
+    if (first) auth.timeSignUp();
   }
 
   @override

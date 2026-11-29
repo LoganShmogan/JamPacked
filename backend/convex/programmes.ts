@@ -10,8 +10,8 @@ const DAY = 86_400_000;
 /** What the business's programme asks for: receiving prompts, record types, checklists and schedule. */
 export const current = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    const { user, business } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    const { user, business } = await requireMember(ctx, businessId);
     const m = await loadModule(ctx, business);
     const custom = business.programme === "custom" && business.customProgrammeId ? await ctx.db.get(business.customProgrammeId) : null;
     return {
@@ -29,8 +29,8 @@ export const current = query({
 export const due = query({
   // dayStart: start of today in the user's local time zone, so "daily" means their day
   args: { ...scoped, dayStart: v.optional(v.number()) },
-  handler: async (ctx, { sessionToken, businessId, dayStart }) => {
-    const { business } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, dayStart }) => {
+    const { business } = await requireMember(ctx, businessId);
     const m = await loadModule(ctx, business);
     const now = Date.now();
     const since = (f: Frequency) =>

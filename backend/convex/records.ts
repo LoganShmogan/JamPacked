@@ -9,8 +9,8 @@ import { answerValue } from "./schema";
 
 export const list = query({
   args: { ...scoped, recordType: v.optional(v.string()), limit: v.optional(v.number()) },
-  handler: async (ctx, { sessionToken, businessId, recordType, limit }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, recordType, limit }) => {
+    await requireMember(ctx, businessId);
     const take = Math.min(limit ?? 100, 500);
     if (recordType) {
       return await ctx.db
@@ -96,8 +96,8 @@ export async function saveRecord(
 
 export const create = mutation({
   args: { ...scoped, recordType: v.string(), values: v.record(v.string(), answerValue) },
-  handler: async (ctx, { sessionToken, businessId, recordType, values }) => {
-    const { user, business } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, recordType, values }) => {
+    const { user, business } = await requireMember(ctx, businessId);
     return await saveRecord(ctx, user, businessId, await loadModule(ctx, business), recordType, values);
   },
 });
@@ -105,8 +105,8 @@ export const create = mutation({
 /** Records are never deleted: a manager voids one with a reason. */
 export const voidRecord = mutation({
   args: { ...scoped, id: v.id("records"), reason: v.string() },
-  handler: async (ctx, { sessionToken, businessId, id, reason }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, id, reason }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     if (!reason.trim()) throw new ConvexError("A reason is required to void a record");
     const r = inBusiness(await ctx.db.get(id), businessId, "Record");
     if (r.voided) return;

@@ -32,6 +32,9 @@
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>JamPacked</title>
+  <!-- clerk_flutter (phones only) pulls in the passkeys plugin, whose web half Flutter registers anyway
+       and which calls PasskeyAuthenticator.init() at startup. Web signs in with Clerk JS instead, so stub it. -->
+  <script>window.PasskeyAuthenticator = { init() {} };</script>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>

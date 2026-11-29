@@ -18,8 +18,7 @@ import 'production_screen_test.dart' show launch, scones;
 /// Signed in to a business of type [op].
 AuthService authAs(FakeConvex c, String op, {String role = 'admin'}) {
   final b = Business('b1', 'Green Acres', 'NP1', role, operation: op);
-  return AuthService(c)
-    ..token = 'tok'
+  return AuthService(c, FakeClerk(signedIn: true))
     ..user = userWith(role)
     ..businesses = [b]
     ..business = b
@@ -591,7 +590,6 @@ void main() {
         'kind': 'hive',
         'notes': 'Creek',
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
     });
 

@@ -197,7 +197,6 @@ void main() {
         'lotIds': ['lot-Milk', 'lot-Butter'],
         'reason': 'Supplier recall',
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
       expect(
         find.text('2 lot(s) on hold. Corrective action raised'),
@@ -351,7 +350,6 @@ void main() {
         'parLevel': 5.0,
         'reorderQty': 20.0,
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
 
       await pumpScreen(
@@ -533,7 +531,6 @@ void main() {
         'storageType': 'chilled',
         'allergens': <String>[],
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
       expect(find.text('Recipe: Pie'), findsOneWidget);
 

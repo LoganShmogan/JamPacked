@@ -40,6 +40,9 @@ describe("businesses:regions", () => {
     await expect(
       t.mutation(api.businesses.create, { sessionToken: token, name: "X", programme: "NP2", region: "Victoria" }),
     ).rejects.toThrow("Victoria isn't a region of New Zealand");
+    await expect(t.mutation(api.businesses.create, { sessionToken: token, name: "  ", programme: "NP2" })).rejects.toThrow(
+      "Business name is required",
+    );
   });
 });
 

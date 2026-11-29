@@ -43,8 +43,8 @@ export async function timeTask(ctx: MutationCtx, businessId: Id<"businesses">, u
 /** The app reports how long a task took once it's saved. */
 export const recordTask = mutation({
   args: { ...scoped, task: timedTask, durationMs: v.number() },
-  handler: async (ctx, { sessionToken, businessId, task, durationMs }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, task, durationMs }) => {
+    const { user } = await requireMember(ctx, businessId);
     return await timeTask(ctx, businessId, user._id, task, durationMs);
   },
 });
@@ -55,8 +55,8 @@ export const recordTask = mutation({
  */
 export const insights = query({
   args: { ...scoped, days: v.optional(v.number()) },
-  handler: async (ctx, { sessionToken, businessId, days }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, days }) => {
+    const { user } = await requireMember(ctx, businessId);
     const period = Math.min(365, Math.max(7, Math.round(days ?? 30)));
     const since = Date.now() - period * DAY;
     const deliveries = (

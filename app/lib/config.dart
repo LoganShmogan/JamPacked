@@ -5,3 +5,11 @@ const convexUrl = String.fromEnvironment(
   'CONVEX_URL',
   defaultValue: 'http://127.0.0.1:3210',
 );
+
+/// Clerk publishable key (public; it ships in the app). Defaults to the development instance, which
+/// the dev Convex deployment trusts. Production builds pass the pk_live_ key (deploy/deploy.sh).
+const clerkPublishableKey = String.fromEnvironment(
+  'CLERK_PUBLISHABLE_KEY',
+  defaultValue:
+      'pk_test_Y3JlYXRpdmUtcGhlYXNhbnQtMjQwNS5jbGVyay5hY2NvdW50cy5kZXYk',
+);

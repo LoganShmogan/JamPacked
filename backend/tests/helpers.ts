@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
+import { FunctionArgs, FunctionReference, FunctionReturnType } from "convex/server";
 import { Doc, Id } from "../convex/_generated/dataModel";
 import schema from "../convex/schema";
 
@@ -7,15 +8,39 @@ export const modules = import.meta.glob("../convex/**/*.*s");
 
 export const DAY = 86_400_000;
 
-/** A fresh in-memory Convex backend for one test. */
-export const setup = () => convexTest(schema, modules);
+/** Who makes a call: the Clerk tokenIdentifier from `signIn`. Left out, the call is signed out. */
+type Who = { sessionToken?: string };
+type Call<K extends "query" | "mutation" | "action"> = <F extends FunctionReference<K>>(
+  fn: F,
+  args?: FunctionArgs<F> & Who,
+) => Promise<FunctionReturnType<F>>;
+
+/**
+ * A fresh in-memory Convex backend for one test. Calls take the caller as `sessionToken` in their
+ * args (the old shape, so tests read the same); it's stripped and sent as the Clerk identity instead.
+ */
+export const setup = () => {
+  const t = convexTest(schema, modules);
+  const signedOut = { query: t.query.bind(t), mutation: t.mutation.bind(t), action: t.action.bind(t) };
+  const call =
+    (kind: keyof typeof signedOut) =>
+    (fn: unknown, { sessionToken, ...args }: Record<string, unknown> & Who = {}) => {
+      const who = sessionToken ? t.withIdentity({ tokenIdentifier: sessionToken }) : signedOut;
+      return (who[kind] as (f: unknown, a: unknown) => Promise<unknown>)(fn, args);
+    };
+  return Object.assign(t, {
+    query: call("query") as Call<"query">,
+    mutation: call("mutation") as Call<"mutation">,
+    action: call("action") as Call<"action">,
+  });
+};
 export type T = ReturnType<typeof setup>;
 
 /**
- * Inserts a user plus a live session directly (skipping PBKDF2, which is slow and
- * covered by the auth tests), and makes them a member of the test's business with `role`.
+ * Inserts a user already linked to Clerk (as auth.signIn would) and makes them a member of the
+ * test's business with `role`.
  * Every user signed in on the same `t` shares one business (created on first use), unless
- * `businessId` is given. Returns the user id, the session token to pass as `sessionToken`
+ * `businessId` is given. Returns the user id, their Clerk identity to pass as `sessionToken`
  * and the business id to pass as `businessId`.
  */
 export async function signIn(
@@ -29,8 +54,7 @@ export async function signIn(
     const userId = await ctx.db.insert("users", {
       email: `${role}${n}@example.com`,
       name: `${role[0].toUpperCase()}${role.slice(1)} ${n}`,
-      passwordHash: "x",
-      passwordSalt: "00",
+      tokenIdentifier: `clerk|user_${role}_${n}`,
       active: true,
       createdAt: Date.now(),
       ...overrides,
@@ -40,9 +64,7 @@ export async function signIn(
       (await ctx.db.query("businesses").first())?._id ??
       (await ctx.db.insert("businesses", { ...BUSINESS, ownerId: userId, createdAt: Date.now() }));
     await ctx.db.insert("memberships", { userId, businessId: bid, role, active: true, createdAt: Date.now() });
-    const token = `token-${role}-${n}`;
-    await ctx.db.insert("sessions", { userId, token, expiresAt: Date.now() + DAY });
-    return { userId, token, businessId: bid };
+    return { userId, token: (await ctx.db.get(userId))!.tokenIdentifier!, businessId: bid };
   });
 }
 

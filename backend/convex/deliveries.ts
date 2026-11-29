@@ -67,8 +67,8 @@ export const create = mutation({
     ),
     items: v.array(itemInput),
   },
-  handler: async (ctx, { sessionToken, businessId, items, programmeAnswers, ...args }) => {
-    const { user, business: settings } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, items, programmeAnswers, ...args }) => {
+    const { user, business: settings } = await requireMember(ctx, businessId);
     const prompts = (await loadModule(ctx, settings)).receivingPrompts;
     const answers = (programmeAnswers ?? []).map((a) => {
       const p = prompts.find((x) => x.key === a.key);
@@ -226,8 +226,8 @@ export const create = mutation({
 /** Records are never deleted. A manager voids them with a reason, which stays in the trail. */
 export const voidDelivery = mutation({
   args: { ...scoped, id: v.id("deliveries"), reason: v.string() },
-  handler: async (ctx, { sessionToken, businessId, id, reason }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, id, reason }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     if (!reason.trim()) throw new ConvexError("A reason is required to void a record");
     const delivery = inBusiness(await ctx.db.get(id), businessId, "Delivery");
     if (delivery.voided) return;
@@ -253,8 +253,8 @@ export const voidDelivery = mutation({
 
 export const updateNotes = mutation({
   args: { ...scoped, id: v.id("deliveries"), notes: v.string() },
-  handler: async (ctx, { sessionToken, businessId, id, notes }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id, notes }) => {
+    const { user } = await requireMember(ctx, businessId);
     const delivery = inBusiness(await ctx.db.get(id), businessId, "Delivery");
     await ctx.db.patch(id, { notes });
     await logAudit(ctx, user, {
@@ -270,8 +270,8 @@ export const updateNotes = mutation({
 
 export const list = query({
   args: { ...scoped, limit: v.optional(v.number()) },
-  handler: async (ctx, { sessionToken, businessId, limit }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, limit }) => {
+    await requireMember(ctx, businessId);
     const deliveries = await ctx.db
       .query("deliveries")
       .withIndex("by_business_receivedAt", (q) => q.eq("businessId", businessId))
@@ -292,8 +292,8 @@ export const list = query({
 
 export const get = query({
   args: { ...scoped, id: v.id("deliveries") },
-  handler: async (ctx, { sessionToken, businessId, id }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id }) => {
+    await requireMember(ctx, businessId);
     const delivery = await ctx.db.get(id);
     if (!delivery || delivery.businessId !== businessId) return null;
     const items = await ctx.db.query("deliveryItems").withIndex("by_delivery", (q) => q.eq("deliveryId", id)).collect();
@@ -309,8 +309,8 @@ export const get = query({
 /** Pre-fill helper: products this supplier has delivered before, most recent first. */
 export const suggestionsForSupplier = query({
   args: { ...scoped, supplierId: v.id("suppliers") },
-  handler: async (ctx, { sessionToken, businessId, supplierId }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, supplierId }) => {
+    await requireMember(ctx, businessId);
     inBusiness(await ctx.db.get(supplierId), businessId, "Supplier");
     const deliveries = await ctx.db
       .query("deliveries")
@@ -337,8 +337,8 @@ export const suggestionsForSupplier = query({
 /** Traceability / recall: find every receipt of a batch code or product. */
 export const trace = query({
   args: { ...scoped, search: v.string() },
-  handler: async (ctx, { sessionToken, businessId, search }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, search }) => {
+    await requireMember(ctx, businessId);
     const term = search.trim().toLowerCase();
     if (!term) return [];
     const byBatch = await ctx.db

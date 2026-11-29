@@ -76,7 +76,6 @@ void main() {
       'temperatureC': -18.0,
       'correctiveAction': null,
       'businessId': 'b1',
-      'sessionToken': 'tok',
     });
     expect(find.text('Recorded: within limits'), findsOneWidget);
     // Timed for Insights; there's no handler, so the call fails, and that never gets in the way.

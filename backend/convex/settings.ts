@@ -8,9 +8,9 @@ import { operation, programmeKey } from "./schema";
 
 /** The current business's settings: details, programme and temperature limits. */
 export const get = query({
-  args: { sessionToken: v.string(), businessId: v.id("businesses") },
-  handler: async (ctx, { sessionToken, businessId }) => {
-    const { business } = await requireMember(ctx, sessionToken, businessId);
+  args: { businessId: v.id("businesses") },
+  handler: async (ctx, { businessId }) => {
+    const { business } = await requireMember(ctx, businessId);
     const { _creationTime, ownerId, ...rest } = business;
     return { ...rest, businessName: business.name };
   },
@@ -18,7 +18,6 @@ export const get = query({
 
 export const update = mutation({
   args: {
-    sessionToken: v.string(),
     businessId: v.id("businesses"),
     businessName: v.optional(v.string()),
     jurisdiction: v.optional(v.union(v.literal("NZ"), v.literal("AU"))),
@@ -33,8 +32,8 @@ export const update = mutation({
     sectors: v.optional(v.array(v.string())),
     operation: v.optional(operation),
   },
-  handler: async (ctx, { sessionToken, businessId, businessName, ...rest }) => {
-    const { user, business } = await requireMember(ctx, sessionToken, businessId, ["admin"], { unlicensedOk: true });
+  handler: async (ctx, { businessId, businessName, ...rest }) => {
+    const { user, business } = await requireMember(ctx, businessId, ["admin"], { unlicensedOk: true });
     const name = businessName?.trim();
     // Convex treats an undefined field in a patch as "remove it", so only set what was given.
     const patch = { ...rest, ...(name ? { name } : {}) };

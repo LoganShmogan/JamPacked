@@ -5,8 +5,8 @@ import { inBusiness, requireMember, scoped } from "./lib/session";
 
 export const list = query({
   args: { ...scoped, status: v.optional(v.union(v.literal("open"), v.literal("closed"))) },
-  handler: async (ctx, { sessionToken, businessId, status }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, status }) => {
+    await requireMember(ctx, businessId);
     if (status) {
       return await ctx.db
         .query("correctiveActions")
@@ -29,8 +29,8 @@ export const create = mutation({
     description: v.optional(v.string()),
     severity: v.union(v.literal("low"), v.literal("medium"), v.literal("high")),
   },
-  handler: async (ctx, { sessionToken, businessId, ...args }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, ...args }) => {
+    const { user } = await requireMember(ctx, businessId);
     if (!args.title.trim()) throw new ConvexError("Title is required");
     const id = await ctx.db.insert("correctiveActions", {
       ...args,
@@ -55,8 +55,8 @@ export const create = mutation({
 
 export const close = mutation({
   args: { ...scoped, id: v.id("correctiveActions"), resolution: v.string() },
-  handler: async (ctx, { sessionToken, businessId, id, resolution }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id, resolution }) => {
+    const { user } = await requireMember(ctx, businessId);
     if (!resolution.trim()) throw new ConvexError("Describe how it was resolved");
     const ca = inBusiness(await ctx.db.get(id), businessId, "Corrective action");
     if (ca.status === "closed") throw new ConvexError("Already closed");

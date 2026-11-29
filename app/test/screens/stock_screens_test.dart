@@ -418,7 +418,6 @@ void main() {
           'type': type,
           'qty': type == 'adjust' ? -1.0 : 2.0,
           'businessId': 'b1',
-          'sessionToken': 'tok',
           ?noteKey: note,
         });
         // Timed for Insights.
@@ -616,7 +615,6 @@ void main() {
         'lotId': 'l3',
         'counted': 2.5,
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
 
       await tapOn(tester, find.text('Complete (1 left to count)'));
@@ -692,7 +690,6 @@ void main() {
         'name': 'Freezer 2',
         'kind': 'freezer',
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
 
       await tapOn(tester, find.text('Old shelf'));
@@ -704,7 +701,6 @@ void main() {
         'kind': 'dry',
         'active': true,
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
 
       await tapOn(tester, find.text('Chiller 1'));

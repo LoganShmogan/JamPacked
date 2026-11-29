@@ -1,34 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { diff, logAudit } from "../convex/lib/audit";
 import { checkSectors } from "../convex/lib/business";
-import { hashPassword, randomHex, verifyPassword } from "../convex/lib/password";
-import { getUser, inBusiness, requireMember, requireUser } from "../convex/lib/session";
+import { getUser, inBusiness, requireMember, requirePlatformAdmin, requireUser } from "../convex/lib/session";
 import { DEFAULT_SETTINGS, isTempCompliant, unitCompliant } from "../convex/lib/settings";
 import { TEMPLATES } from "../convex/lib/templates";
-import { DAY, addBusiness, auditLog, setup, signIn } from "./helpers";
-
-describe("lib/password", () => {
-  test("randomHex returns 2 hex chars per byte and differs between calls", () => {
-    const a = randomHex(16);
-    expect(a).toMatch(/^[0-9a-f]{32}$/);
-    expect(randomHex(16)).not.toBe(a);
-  });
-
-  test("hashPassword generates a salt and is deterministic for a given salt", async () => {
-    const { hash, salt } = await hashPassword("correct horse");
-    expect(salt).toMatch(/^[0-9a-f]{32}$/);
-    expect(hash).toMatch(/^[0-9a-f]{64}$/);
-    expect((await hashPassword("correct horse", salt)).hash).toBe(hash);
-  });
-
-  test("verifyPassword accepts the right password and rejects wrong ones", async () => {
-    const { hash, salt } = await hashPassword("s3cret-pass");
-    expect(await verifyPassword("s3cret-pass", salt, hash)).toBe(true);
-    expect(await verifyPassword("wrong-pass", salt, hash)).toBe(false);
-    // Length mismatch is rejected too (constant-time compare covers unequal lengths).
-    expect(await verifyPassword("s3cret-pass", salt, hash.slice(0, 10))).toBe(false);
-  });
-});
+import { DAY, T, addBusiness, auditLog, setup, signIn } from "./helpers";
 
 describe("lib/audit", () => {
   test("diff reports only changed, defined fields and maps missing 'from' to null", () => {
@@ -87,45 +63,38 @@ describe("lib/settings", () => {
 });
 
 describe("lib/session", () => {
-  test("getUser resolves a valid session", async () => {
+  const as = (t: T, token: string) => t.withIdentity({ tokenIdentifier: token });
+
+  test("getUser resolves the Clerk identity to its linked user", async () => {
     const t = setup();
     const { userId, token } = await signIn(t);
-    expect((await t.run((ctx) => getUser(ctx, token)))?._id).toBe(userId);
+    expect((await as(t, token).run((ctx) => getUser(ctx)))?._id).toBe(userId);
   });
 
-  test("getUser returns null for unknown, expired, orphaned or deactivated sessions", async () => {
+  test("getUser returns null when signed out, unlinked or deactivated", async () => {
     const t = setup();
     const { userId, token } = await signIn(t);
-    expect(await t.run((ctx) => getUser(ctx, "nope"))).toBeNull();
-
-    await t.run(async (ctx) => {
-      await ctx.db.insert("sessions", { userId, token: "expired", expiresAt: Date.now() - 1 });
-      const ghost = await ctx.db.insert("users", {
-        email: "g@x.com", name: "Ghost", role: "staff", passwordHash: "", passwordSalt: "", active: true, createdAt: 0,
-      });
-      await ctx.db.insert("sessions", { userId: ghost, token: "orphan", expiresAt: Date.now() + DAY });
-      await ctx.db.delete(ghost);
-    });
-    expect(await t.run((ctx) => getUser(ctx, "expired"))).toBeNull();
-    expect(await t.run((ctx) => getUser(ctx, "orphan"))).toBeNull();
-
+    expect(await t.run((ctx) => getUser(ctx))).toBeNull();
+    expect(await as(t, "clerk|stranger").run((ctx) => getUser(ctx))).toBeNull();
     await t.run((ctx) => ctx.db.patch(userId, { active: false }));
-    expect(await t.run((ctx) => getUser(ctx, token))).toBeNull();
+    expect(await as(t, token).run((ctx) => getUser(ctx))).toBeNull();
   });
 
-  test("requireUser throws when signed out", async () => {
+  test("requireUser and requirePlatformAdmin throw for the wrong people", async () => {
     const t = setup();
-    await expect(t.run((ctx) => requireUser(ctx, "nope"))).rejects.toThrow("Not signed in");
+    await expect(t.run((ctx) => requireUser(ctx))).rejects.toThrow("Not signed in");
+    const { token } = await signIn(t);
+    await expect(as(t, token).run((ctx) => requirePlatformAdmin(ctx))).rejects.toThrow("Only JamPacked staff");
   });
 
   test("requireMember allows active members holding a listed role", async () => {
     const t = setup();
     const { token, businessId } = await signIn(t, "staff");
-    const r = await t.run((ctx) => requireMember(ctx, token, businessId, ["staff"]));
+    const r = await as(t, token).run((ctx) => requireMember(ctx, businessId, ["staff"]));
     expect(r.role).toBe("staff");
     expect(r.business._id).toBe(businessId);
-    expect((await t.run((ctx) => requireMember(ctx, token, businessId))).user.name).toBe("Staff 0");
-    await expect(t.run((ctx) => requireMember(ctx, token, businessId, ["admin", "manager"]))).rejects.toThrow(
+    expect((await as(t, token).run((ctx) => requireMember(ctx, businessId))).user.name).toBe("Staff 0");
+    await expect(as(t, token).run((ctx) => requireMember(ctx, businessId, ["admin", "manager"]))).rejects.toThrow(
       "This action requires one of: admin, manager",
     );
   });
@@ -133,15 +102,16 @@ describe("lib/session", () => {
   test("requireMember rejects other businesses, removed members and missing businesses", async () => {
     const t = setup();
     const { userId, token, businessId } = await signIn(t, "admin");
+    const me = as(t, token);
     const other = await addBusiness(t, userId);
-    await expect(t.run((ctx) => requireMember(ctx, token, other))).rejects.toThrow("You don't have access to this business");
+    await expect(me.run((ctx) => requireMember(ctx, other))).rejects.toThrow("You don't have access to this business");
     await t.run(async (ctx) => {
       const m = (await ctx.db.query("memberships").first())!;
       await ctx.db.patch(m._id, { active: false });
     });
-    await expect(t.run((ctx) => requireMember(ctx, token, businessId))).rejects.toThrow("You don't have access");
+    await expect(me.run((ctx) => requireMember(ctx, businessId))).rejects.toThrow("You don't have access");
     await t.run((ctx) => ctx.db.delete(other));
-    await expect(t.run((ctx) => requireMember(ctx, token, other))).rejects.toThrow("You don't have access");
+    await expect(me.run((ctx) => requireMember(ctx, other))).rejects.toThrow("You don't have access");
   });
 
   test("inBusiness only returns records belonging to the business", async () => {

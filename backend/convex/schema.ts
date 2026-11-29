@@ -144,18 +144,15 @@ export default defineSchema({
     email: v.string(),
     name: v.string(),
     role: v.optional(role), // legacy single-business role; roles now live on memberships
-    passwordHash: v.string(),
-    passwordSalt: v.string(),
+    tokenIdentifier: v.optional(v.string()), // Clerk identity (issuer|user id); set on first sign-in (auth.signIn)
+    passwordHash: v.optional(v.string()), // pre-Clerk accounts only; drop once wiped
+    passwordSalt: v.optional(v.string()),
     active: v.boolean(),
     platformAdmin: v.optional(v.boolean()), // JamPacked staff: can see the owner dashboard (platform.ts)
     createdAt: v.number(),
-  }).index("by_email", ["email"]),
-
-  sessions: defineTable({
-    userId: v.id("users"),
-    token: v.string(),
-    expiresAt: v.number(),
-  }).index("by_token", ["token"]),
+  })
+    .index("by_email", ["email"])
+    .index("by_tokenIdentifier", ["tokenIdentifier"]),
 
   // ---- Businesses: one account can own or work at several ----
   businesses: defineTable({

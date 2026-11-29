@@ -37,6 +37,7 @@ void main() {
     expect(value, 42);
     expect(sent.url.toString(), 'https://example.convex.cloud/api/query');
     expect(sent.headers['content-type'], startsWith('application/json'));
+    expect(sent.headers.containsKey('authorization'), isFalse);
     expect(jsonDecode(sent.body), {
       'path': 'deliveries:list',
       'args': {
@@ -147,5 +148,16 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('sends the Clerk token as a bearer token when signed in', () async {
+    final signedIn = ConvexClient('https://example.convex.cloud')
+      ..authToken = () async => 'jwt';
+    late http.Request sent;
+    await withHttp((req) async {
+      sent = req;
+      return json({'status': 'success', 'value': null});
+    }, () => signedIn.query('auth:me'));
+    expect(sent.headers['authorization'], 'Bearer jwt');
   });
 }
