@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// NOT WORKING since sign-in moved to Clerk: it signs in with the old seed's passwords (auth:login) and passes
+// sessionToken. Needs the new test accounts and Clerk tokens; until then it's kept for its list of timings.
 // How long the backend takes: times the calls the app's screens make, against a deployment seeded with
 // the test accounts (docs/test-accounts.md), and prints the fastest, average and slowest of each.
 //

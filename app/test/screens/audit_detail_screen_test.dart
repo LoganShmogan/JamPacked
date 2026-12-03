@@ -133,7 +133,6 @@ void main() {
         'entityType': 'audit',
         'entityId': 'a1',
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
     },
   );
@@ -186,7 +185,6 @@ void main() {
       'value': true,
       'notes': 'Checked list',
       'businessId': 'b1',
-      'sessionToken': 'tok',
     });
   });
 

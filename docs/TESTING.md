@@ -79,9 +79,10 @@ dates relative to today, so they're a generator rather than a check).
   the phone frame and `duration`.
 - `lib.test.tsx`: PostHog stays off without a key and stores nothing in the browser with one; the
   Convex URL defaults to production.
-- `admin.test.tsx`: the owner dashboard with `@/lib/convex` mocked: signing in, wrong passwords,
-  customers being refused, restoring and expiring a session, blocked browser storage, every chart,
-  task times, the business list, Refresh and Sign out.
+- `admin.test.tsx`: the owner dashboard with `@/lib/convex` and `@/lib/clerk` mocked: signing in with
+  Clerk (and coming back from it), customers being refused, Clerk failing to load or no key in the build,
+  every chart, task times, the business list, Refresh and Sign out.
+- `clerk.test.ts`: loading Clerk JS from the host in the publishable key, failures, and the `convex` token.
 - `setup.ts` swaps `next/font/google` and `next/image` for plain stand-ins (they need a Next build),
   and `vitest.config.mts` pins the time zone to `Pacific/Auckland` so dates format the same on any
   machine.
@@ -95,7 +96,7 @@ dates relative to today, so they're a generator rather than a check).
 `convex-test` runs the real Convex functions against an in-memory database built from
 `convex/schema.ts`, so queries, mutations, actions, indexes, validators and `internal.*` calls
 behave like a deployment. Tests run in the `edge-runtime` environment (the same Web Crypto
-APIs the Convex runtime has), which means PBKDF2 password hashing is tested for real.
+APIs the Convex runtime has).
 
 Configuration lives in `backend/vitest.config.mts`. Coverage is measured over `convex/**/*.ts`,
 excluding the generated `convex/_generated/` code, with all four thresholds set to 100.
@@ -108,8 +109,8 @@ Tests live in `backend/tests/`, outside `convex/`, so `npx convex deploy` never 
 | File | What it covers |
 |---|---|
 | `helpers.ts` | Shared setup (see below). |
-| `lib.test.ts` | `lib/password`, `lib/audit`, `lib/settings` (every `isTempCompliant` / `unitCompliant` rule), `lib/session` (sessions; `requireMember` roles, other businesses, removed members; `inBusiness`), `lib/business` (sector checks), `lib/templates`. |
-| `auth.test.ts` | Register (validation, account + main business + admin membership, invites claimed, no business without an invite, duplicate email, bad sectors), login, logout, `me`. |
+| `lib.test.ts` | `lib/audit`, `lib/settings` (every `isTempCompliant` / `unitCompliant` rule), `lib/session` (Clerk identity to user, signed out, unlinked, deactivated; `requirePlatformAdmin`; `requireMember` roles, other businesses, removed members; `inBusiness`), `lib/business` (sector checks), `lib/templates`. |
+| `auth.test.ts` | `signIn`: needs Clerk and a verified email, creates the account once (normalised email, name from Clerk or the email, later name changes), links an existing account by email, claims invites once, refuses a deactivated account; `me`. |
 | `businesses.test.ts` | Programme catalogue, the picker (`mine`), add and archive businesses, members, invites (existing users, new emails, reactivation, duplicates), `updateMember` guards, and **isolation**: one business can't see or touch another's records. |
 | `catalogue.test.ts` | Business settings (diffs, programme and sector changes, admin-only), suppliers, products and the Open Food Facts `lookupBarcode` action with `fetch` stubbed. |
 | `deliveries.test.ts` | Goods inwards: validation, status, product auto-cataloguing, every auto-raised corrective action, voiding, notes, list, get, supplier suggestions, expiring stock and trace. |
@@ -117,12 +118,11 @@ Tests live in `backend/tests/`, outside `convex/`, so `npx convex deploy` never 
 | `analytics.test.ts` | Task timings (stored per member, outliers dropped, no audit-log entry, membership required), the Insights numbers (every count, voided rows left out, the period, the business's and the person's own medians) and task times on the owner dashboard. |
 | `production.test.ts` | Recipes (validation, names from the catalogue), one barcode per product, remembered units, `plan` (scaling, first-expiring-first, skipping held / out-of-date / other-unit stock, no lot promised twice, shortfalls), making a batch (stock out and in, allergens carried through, new made products, batch codes), validation, trace both ways, and past customers. |
 | `productionCore.test.ts` | Business type (unset = mixed), growing areas (roles, archive, isolation), harvests (no inputs, optional inputs, area trace), production checks (saved as linked records, CAs, right kind only, recipe checks required, custom programme checks), planning (shortfalls, start marks done, cancel, roles) and voiding (stock put back, Insights, only untouched batches, managers only). |
-| `seed.test.ts` | The test-account seed (`convex/seed.ts`) refuses to run without `SEED_ALLOWED`, then builds every account end to end; they sign in and have history. `seed.ts` is left out of the coverage gate: which branches its simulated days take depends on its random numbers. |
 | `programmes.test.ts` | Module consistency and sector filtering for NP1/NP2/NP3, `failures`, the `current` module, the **Due** list for each kind of schedule item, programme records (validation, limits → CAs, void), receiving checks on deliveries, programme checklists and record-based facts. |
 | `customProgrammes.test.ts` | Validation of custom parts, building the schedule, create blank / copy, assign, edit, reuse across businesses, ownership. |
-| `retention.test.ts` | Nothing in the backend source deletes records (only sign-out removes a session), every business table is exported, and admin-only paginated export. |
+| `retention.test.ts` | Nothing in the backend source deletes or replaces records, every business table is exported, and admin-only paginated export. |
 | `billing.test.ts` | Licences: off unless `BILLING_ENFORCED`; read-only without one (writes refused, reads and export work); NP1 free alone, NP2 with staff, removing staff frees it; NP3 / custom need their own plan and a dearer one covers a cheaper one; past_due grace, canceled read-only, archiving still allowed. The Stripe webhook: paid checkout unlocks and is logged, events in any order, unmatched payments and `billing:link`, ignored events, bad signatures and no secret, and `verifyStripe` itself. |
-| `platform.test.ts` | The owner dashboard (`platform:overview`): only platform admins, the counts, activity and weekly sign-ups; granting and revoking platform admin, creating a platform admin account, and setting an older business's region. |
+| `platform.test.ts` | The owner dashboard (`platform:overview`): only platform admins, the counts, activity and weekly sign-ups; granting and revoking platform admin, a staff account signing up through Clerk with no business, and setting an older business's region. |
 | `migrations.test.ts` | Single-business install → first business: settings, memberships from roles, every record stamped; accounts created after the upgrade are left alone; re-running is a no-op. |
 | `operations.test.ts` | Temperature checks (compliant, out of range, units), corrective actions (create, list, close), the audit log query (per entity, full trail, filters) and the dashboard summary. |
 | `audits.test.ts` | Templates, list, get, start (pre-fill, periods, titles), answer (overrides, locking), refresh auto-fill (keeps manual answers), complete (scoring, findings raise CAs). |
@@ -132,8 +132,8 @@ Tests live in `backend/tests/`, outside `convex/`, so `npx convex deploy` never 
 
 | Helper | Purpose |
 |---|---|
-| `setup()` | A fresh in-memory backend. Call once per test so tests never share data. |
-| `signIn(t, role?, overrides?, businessId?)` | Inserts a user, a live session and a membership with `role` directly (skips PBKDF2, which is slow) and returns `{ userId, token, businessId }`. Everyone signed in on the same `t` shares one business (an NP2 "Kai Cafe", created on first use) unless `businessId` is given. Names follow `"<Role> <n>"`, e.g. `"Staff 0"`. |
+| `setup()` | A fresh in-memory backend. Call once per test so tests never share data. Its `query` / `mutation` / `action` take the caller as `sessionToken` in the args (the shape tests had before Clerk); it's stripped and sent as the Clerk identity (`withIdentity({ tokenIdentifier })`), so the real validators still run. Leave it out to call signed out. |
+| `signIn(t, role?, overrides?, businessId?)` | Inserts a user already linked to Clerk and a membership with `role`, and returns `{ userId, token, businessId }`, where `token` is their Clerk `tokenIdentifier` to pass as `sessionToken`. Everyone signed in on the same `t` shares one business (an NP2 "Kai Cafe", created on first use) unless `businessId` is given. Names follow `"<Role> <n>"`, e.g. `"Staff 0"`. |
 | `addBusiness(t, ownerId, overrides?)` | A second business, for isolation tests. |
 | `firstBusiness(t)` | The shared business's id. `BUSINESS` holds its fields. |
 | `addSupplier(t, overrides?)` | Inserts an approved, active supplier in the shared business. |
@@ -166,7 +166,8 @@ Things to know:
   built from `Object.entries(args)` in a fixed order.
 - Stub external HTTP with `vi.stubGlobal("fetch", ...)` and undo it with
   `vi.unstubAllGlobals()` in `afterEach`.
-- Business functions need `businessId` as well as `sessionToken`. For a "not found from another
+- Business functions need `businessId` as well as the caller (`sessionToken`). Functions that call
+  `ctx.auth` directly in a test (`t.run`) use `t.withIdentity({ tokenIdentifier: token })`. For a "not found from another
   business" test, use `addBusiness` and `signIn(t, role, {}, otherBusinessId)`.
 - After adding a module, run `npx convex codegen --typecheck disable` so `api.<module>` exists for the tests.
 
@@ -237,10 +238,11 @@ app/test/
 
 | Helper | Purpose |
 |---|---|
-| `FakeConvex(handlers)` | Fake client. A `Handler` is `(args) => value`; throw to fail. Mutations and actions bump `changes` like the real client, so `QueryBuilder`s refetch. `calls` / `callsTo(path)` show what was sent (args include `sessionToken` and, for business calls, `businessId: 'b1'`). |
+| `FakeConvex(handlers)` | Fake client. A `Handler` is `(args) => value`; throw to fail. Mutations and actions bump `changes` like the real client, so `QueryBuilder`s refetch. `calls` / `callsTo(path)` show what was sent (business calls include `businessId: 'b1'`; who's calling travels in the Clerk token, not the args). |
 | `fakeWith(overrides)` | A `FakeConvex` that answers every query the app makes with sample data from `fixtures.dart`, plus your overrides. Use this for screens so navigation never hits a missing handler. |
 | `fails(message)` / `fakeError(message)` | A handler / exception that behaves like a `ConvexError` from the server. |
 | `signedIn(convex, role:)` / `userWith(role)` / `businessWith(role)` | An `AuthService` already signed in as "Sam Cook", working in business `b1` ("Kai Cafe", NP2) with that role. |
+| `FakeClerk(signedIn:)` | Stands in for Clerk: `signInAs()` / `signOut()` drive `AuthService`, `token()` returns `'jwt'`, `signInView()` is a placeholder text, and `signOuts` counts sign-outs. |
 | `pumpScreen(tester, widget, convex:, role:, auth:, size:)` | Pumps a widget inside the real providers and theme, on an 800×2000 screen by default, and settles. Returns the `FakeConvex`. |
 | `wrapProviders(convex, auth, child)` | The same wrapper without pumping, for tests that must control frames (e.g. to see a spinner). |
 | `tapOn(tester, finder)` | Scrolls into view, taps, settles. |
@@ -262,7 +264,7 @@ testWidgets('close out needs a resolution', (tester) async {
   await tapOn(tester, find.text('Close out'));
   await answerDialog(tester, 'Binned it', button: 'Close');
   expect(convex.callsTo('correctiveActions:close').single.args,
-      {'id': 'c1', 'resolution': 'Binned it', 'businessId': 'b1', 'sessionToken': 'tok'});
+      {'id': 'c1', 'resolution': 'Binned it', 'businessId': 'b1'});
 });
 ```
 

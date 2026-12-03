@@ -83,9 +83,9 @@ async function assign(ctx: MutationCtx, user: Doc<"users">, businessId: Id<"busi
 
 /** The programmes you've built, and which of your businesses use each. */
 export const mine = query({
-  args: { sessionToken: v.string() },
-  handler: async (ctx, { sessionToken }) => {
-    const user = await requireUser(ctx, sessionToken);
+  args: {},
+  handler: async (ctx, {}) => {
+    const user = await requireUser(ctx);
     const list = await ctx.db.query("customProgrammes").withIndex("by_owner", (q) => q.eq("ownerId", user._id)).collect();
     const businesses = await ctx.db.query("businesses").withIndex("by_owner", (q) => q.eq("ownerId", user._id)).collect();
     return list.map((p) => ({
@@ -101,9 +101,9 @@ export const mine = query({
 });
 
 export const get = query({
-  args: { sessionToken: v.string(), id: v.id("customProgrammes") },
-  handler: async (ctx, { sessionToken, id }) => {
-    const user = await requireUser(ctx, sessionToken);
+  args: { id: v.id("customProgrammes") },
+  handler: async (ctx, { id }) => {
+    const user = await requireUser(ctx);
     const p = await ctx.db.get(id);
     return p?.ownerId === user._id ? p : null;
   },
@@ -112,14 +112,13 @@ export const get = query({
 /** A new programme, blank or copied from NP1/2/3; optionally put straight onto a business. */
 export const create = mutation({
   args: {
-    sessionToken: v.string(),
     name: v.string(),
     copyFrom: v.optional(v.union(v.literal("NP1"), v.literal("NP2"), v.literal("NP3"))),
     businessId: v.optional(v.id("businesses")),
   },
-  handler: async (ctx, { sessionToken, name, copyFrom, businessId }) => {
-    const user = await requireUser(ctx, sessionToken);
-    if (businessId) await requireMember(ctx, sessionToken, businessId, ["admin"]);
+  handler: async (ctx, { name, copyFrom, businessId }) => {
+    const user = await requireUser(ctx);
+    if (businessId) await requireMember(ctx, businessId, ["admin"]);
     if (!name.trim()) throw new ConvexError("Give your programme a name");
     const parts = copyFrom ? copyOf(copyFrom) : { receivingPrompts: [], recordTypes: [], templates: [] };
     const id = await ctx.db.insert("customProgrammes", {
@@ -146,7 +145,6 @@ export const create = mutation({
 /** Edits apply to every business using the programme; records already kept are unchanged. */
 export const update = mutation({
   args: {
-    sessionToken: v.string(),
     id: v.id("customProgrammes"),
     name: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -155,8 +153,8 @@ export const update = mutation({
     recordTypes: v.optional(v.array(customRecordType)),
     templates: v.optional(v.array(customChecklist)),
   },
-  handler: async (ctx, { sessionToken, id, ...patch }) => {
-    const user = await requireUser(ctx, sessionToken);
+  handler: async (ctx, { id, ...patch }) => {
+    const user = await requireUser(ctx);
     const before = await owned(ctx, user, id);
     if (patch.name !== undefined && !patch.name.trim()) throw new ConvexError("Give your programme a name");
     validateParts({ ...before, ...patch });
@@ -172,9 +170,9 @@ export const update = mutation({
 
 /** Use one of your existing programmes for a business you administer. */
 export const useForBusiness = mutation({
-  args: { sessionToken: v.string(), businessId: v.id("businesses"), id: v.id("customProgrammes") },
-  handler: async (ctx, { sessionToken, businessId, id }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin"]);
+  args: { businessId: v.id("businesses"), id: v.id("customProgrammes") },
+  handler: async (ctx, { businessId, id }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin"]);
     await assign(ctx, user, businessId, await owned(ctx, user, id));
   },
 });

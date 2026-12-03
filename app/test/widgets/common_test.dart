@@ -55,9 +55,7 @@ void main() {
   });
 
   group('AppContext', () {
-    testWidgets('q/m/a add the session token; convex/auth/token getters', (
-      tester,
-    ) async {
+    testWidgets('q/m/a add the business; convex/auth getters', (tester) async {
       late BuildContext ctx;
       final convex = await pumpScreen(
         tester,
@@ -70,27 +68,14 @@ void main() {
       );
       expect(ctx.convex, same(convex));
       expect(ctx.auth.user?.name, 'Sam Cook');
-      expect(ctx.token, 'tok');
       expect(await ctx.q('x:q', {'id': 1}), 'q');
       expect(await ctx.m('x:m'), 'm');
       expect(await ctx.a('x:a'), 'a');
       expect(convex.calls.map((c) => c.args), [
-        {'id': 1, 'businessId': 'b1', 'sessionToken': 'tok'},
-        {'businessId': 'b1', 'sessionToken': 'tok'},
-        {'businessId': 'b1', 'sessionToken': 'tok'},
+        {'id': 1, 'businessId': 'b1'},
+        {'businessId': 'b1'},
+        {'businessId': 'b1'},
       ]);
-    });
-
-    testWidgets('token is empty when signed out', (tester) async {
-      late BuildContext ctx;
-      final convex = FakeConvex();
-      await pumpScreen(
-        tester,
-        _Probe((c) => ctx = c),
-        convex: convex,
-        auth: signedIn(convex)..token = null,
-      );
-      expect(ctx.token, '');
     });
 
     testWidgets('run returns the result and shows the success toast', (
@@ -154,11 +139,7 @@ void main() {
       await pumpScreen(tester, qb(args: {'n': 1}), convex: convex);
       expect(find.text('data: hello 1'), findsOneWidget);
       expect(find.byType(RefreshIndicator), findsOneWidget);
-      expect(convex.calls.single.args, {
-        'n': 1,
-        'businessId': 'b1',
-        'sessionToken': 'tok',
-      });
+      expect(convex.calls.single.args, {'n': 1, 'businessId': 'b1'});
     });
 
     testWidgets('spinner is visible before the first response', (tester) async {

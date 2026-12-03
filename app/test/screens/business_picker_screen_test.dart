@@ -112,7 +112,7 @@ void main() {
   });
 
   testWidgets('sign out from the picker', (tester) async {
-    final convex = fakeWith({'auth:logout': (_) => null});
+    final convex = fakeWith();
     final auth = picking(convex, [business()]);
     await pumpScreen(
       tester,
@@ -166,10 +166,44 @@ void main() {
         'operation': 'manufacturer',
         'programme': 'NP2',
         'sectors': ['bread'],
-        'sessionToken': 'tok',
       });
       expect(find.byType(AddBusinessScreen), findsNothing);
       expect(auth.business?.id, 'b2');
+      expect(
+        convex.callsTo('analytics:recordTask'),
+        isEmpty,
+      ); // not their first
+    });
+
+    testWidgets("a new account's first business times the sign-up", (
+      tester,
+    ) async {
+      final convex = fakeWith({
+        'businesses:create': (_) => 'b1',
+        'businesses:mine': (_) => [business()],
+        'analytics:recordTask': (_) => null,
+      });
+      final auth = picking(convex, [])..signUpStarted = DateTime.now();
+      await pumpScreen(
+        tester,
+        const BusinessPickerScreen(),
+        convex: convex,
+        auth: auth,
+      );
+      await tester.tap(find.text('Add business'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Business name'),
+        'Kai Cafe',
+      );
+      await pickRegion(tester, 'Manawatū-Whanganui');
+      await tapOn(tester, find.text('NP2: National Programme 2'));
+      await tapOn(tester, find.text('Create business'));
+      expect(auth.business?.id, 'b1');
+      expect(
+        convex.callsTo('analytics:recordTask').single.args['task'],
+        'signUp',
+      );
     });
 
     testWidgets('a server error keeps the form open', (tester) async {
@@ -201,6 +235,61 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Business name is required'), findsOneWidget);
       expect(find.byType(AddBusinessScreen), findsOneWidget);
+    });
+
+    Future<FakeConvex> openForm(
+      WidgetTester tester, [
+      Map<String, Handler> handlers = const {},
+    ]) async {
+      final convex = fakeWith({'businesses:create': (_) => 'b1', ...handlers});
+      await pumpScreen(tester, const AddBusinessScreen(), convex: convex);
+      return convex;
+    }
+
+    testWidgets('a custom programme has no sectors', (tester) async {
+      final convex = await openForm(tester);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Business name'),
+        'Bar',
+      );
+      await tapOn(tester, find.text('Australia (FSANZ)'));
+      await pickRegion(tester, 'Victoria', label: 'State or territory');
+      await tapOn(tester, find.text('Custom programme'));
+      expect(find.text('WHAT DOES YOUR BUSINESS DO?'), findsNothing);
+      await tapOn(tester, find.text('Create business'));
+      expect(convex.callsTo('businesses:create').single.args, {
+        'name': 'Bar',
+        'jurisdiction': 'AU',
+        'region': 'Victoria',
+        'operation': 'mixed',
+        'programme': 'custom',
+        'sectors': <String>[],
+      });
+    });
+
+    testWidgets('programmes that fail to load can be retried', (tester) async {
+      var fail = true;
+      await openForm(tester, {
+        'businesses:programmes': (_) =>
+            fail ? throw fakeError('Cannot reach the server') : programmes,
+      });
+      expect(find.text('Cannot reach the server'), findsOneWidget);
+      fail = false;
+      await tapOn(tester, find.text('Retry'));
+      expect(find.text('NP1: National Programme 1'), findsOneWidget);
+    });
+
+    testWidgets('regions that fail to load can be retried', (tester) async {
+      var fail = true;
+      await openForm(tester, {
+        'businesses:regions': (_) =>
+            fail ? throw fakeError('Cannot reach the server') : regions,
+      });
+      expect(find.text('Cannot reach the server'), findsOneWidget);
+      fail = false;
+      await tapOn(tester, find.text('Retry'));
+      expect(find.text('Cannot reach the server'), findsNothing);
+      await pickRegion(tester, 'Auckland');
     });
   });
 }

@@ -137,7 +137,6 @@ void main() {
         'programme': 'NP2',
         'sectors': ['bread'],
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
       expect(convex.callsTo('businesses:mine'), hasLength(1));
       expect(find.byType(ChangeProgrammeScreen), findsNothing);
@@ -196,7 +195,6 @@ void main() {
         'name': 'Our plan',
         'copyFrom': 'NP3',
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
       expect(find.byType(CustomProgrammeEditor), findsOneWidget);
       await tester.pageBack();
@@ -252,7 +250,7 @@ void main() {
       );
       expect(
         convex.callsTo('customProgrammes:mine').single.args,
-        {'sessionToken': 'tok'}, // the user's programmes, not the business's
+        {}, // the user's programmes, not the business's
       );
       expect(
         find.text('3 records · 1 checklists · used by Kai Cafe'),

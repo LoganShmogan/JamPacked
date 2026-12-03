@@ -316,7 +316,6 @@ void main() {
           ],
           'checks': [],
           'businessId': 'b1',
-          'sessionToken': 'tok',
         });
         expect(find.text('Batch P0001 recorded'), findsOneWidget);
         expect(find.byType(ProductionFormScreen), findsNothing);
@@ -525,7 +524,6 @@ void main() {
           ],
         },
         'businessId': 'b1',
-        'sessionToken': 'tok',
       });
       expect(find.text('Recipe saved'), findsOneWidget);
       expect(find.byType(RecipeScreen), findsNothing);

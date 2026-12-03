@@ -11,10 +11,10 @@ export const list = query({
     userId: v.optional(v.id("users")),
     limit: v.optional(v.number()),
   },
-  handler: async (ctx, { sessionToken, businessId, entityType, entityId, userId, limit }) => {
+  handler: async (ctx, { businessId, entityType, entityId, userId, limit }) => {
     const take = Math.min(limit ?? 200, 1000);
     if (entityType && entityId) {
-      await requireMember(ctx, sessionToken, businessId);
+      await requireMember(ctx, businessId);
       const rows = await ctx.db
         .query("auditLog")
         .withIndex("by_entity", (q) => q.eq("entityType", entityType).eq("entityId", entityId))
@@ -22,7 +22,7 @@ export const list = query({
         .take(take);
       return rows.filter((r) => r.businessId === businessId);
     }
-    await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+    await requireMember(ctx, businessId, ["admin", "manager"]);
     if (userId) {
       return await ctx.db
         .query("auditLog")

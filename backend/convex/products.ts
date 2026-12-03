@@ -32,8 +32,8 @@ async function checkRecipe(
 
 export const list = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    await requireMember(ctx, businessId);
     return (
       await ctx.db.query("products").withIndex("by_business_name", (q) => q.eq("businessId", businessId)).collect()
     ).filter((p) => p.active);
@@ -42,8 +42,8 @@ export const list = query({
 
 export const byBarcode = query({
   args: { ...scoped, barcode: v.string() },
-  handler: async (ctx, { sessionToken, businessId, barcode }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, barcode }) => {
+    await requireMember(ctx, businessId);
     return await ctx.db
       .query("products")
       .withIndex("by_business_barcode", (q) => q.eq("businessId", businessId).eq("barcode", barcode))
@@ -69,8 +69,8 @@ export const create = mutation({
     unit: v.optional(v.string()),
     recipe: v.optional(recipe),
   },
-  handler: async (ctx, { sessionToken, businessId, ...data }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, ...data }) => {
+    const { user } = await requireMember(ctx, businessId);
     if (!data.name.trim()) throw new ConvexError("Product name is required");
     if (data.barcode) await barcodeFree(ctx, businessId, data.barcode);
     if (data.recipe) data.recipe = await checkRecipe(ctx, businessId, data.recipe);
@@ -105,8 +105,8 @@ export const update = mutation({
     recipe: v.optional(recipe),
     active: v.optional(v.boolean()),
   },
-  handler: async (ctx, { sessionToken, businessId, id, ...patch }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, id, ...patch }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     const before = inBusiness(await ctx.db.get(id), businessId, "Product");
     if (patch.barcode && patch.barcode !== before.barcode) await barcodeFree(ctx, businessId, patch.barcode);
     if (patch.recipe) patch.recipe = await checkRecipe(ctx, businessId, patch.recipe, id);
@@ -159,8 +159,8 @@ type BarcodeLookup = {
 /** Looks a barcode up on Open Food Facts to pre-fill product details (name, allergens, NOVA/UPF group). */
 export const lookupBarcode = action({
   args: { ...scoped, barcode: v.string() },
-  handler: async (ctx, { sessionToken, businessId, barcode }): Promise<BarcodeLookup | null> => {
-    await ctx.runQuery(api.settings.get, { sessionToken, businessId }); // throws unless a member
+  handler: async (ctx, { businessId, barcode }): Promise<BarcodeLookup | null> => {
+    await ctx.runQuery(api.settings.get, { businessId }); // throws unless a member
     if (!/^\d{6,14}$/.test(barcode)) return null;
     const res = await fetch(
       `https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=product_name,brands,allergens_tags,ingredients_text,nova_group,image_front_small_url,categories_tags`,

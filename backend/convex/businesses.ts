@@ -21,9 +21,9 @@ export const regions = query({
 
 /** The business picker: every business this user belongs to, with what needs attention. */
 export const mine = query({
-  args: { sessionToken: v.string() },
-  handler: async (ctx, { sessionToken }) => {
-    const user = await requireUser(ctx, sessionToken);
+  args: {},
+  handler: async (ctx, {}) => {
+    const user = await requireUser(ctx);
     const memberships = (
       await ctx.db.query("memberships").withIndex("by_user", (q) => q.eq("userId", user._id)).collect()
     ).filter((m) => m.active);
@@ -52,18 +52,18 @@ export const mine = query({
 
 /** "Add business": the creator becomes its admin. */
 export const create = mutation({
-  args: { sessionToken: v.string(), ...newBusinessFields },
-  handler: async (ctx, { sessionToken, ...input }) => {
-    const user = await requireUser(ctx, sessionToken);
+  args: { ...newBusinessFields },
+  handler: async (ctx, { ...input }) => {
+    const user = await requireUser(ctx);
     return await createBusiness(ctx, user, input);
   },
 });
 
 /** Businesses are archived (hidden from the picker), never deleted: their records are kept. */
 export const setArchived = mutation({
-  args: { sessionToken: v.string(), businessId: v.id("businesses"), archived: v.boolean() },
-  handler: async (ctx, { sessionToken, businessId, archived }) => {
-    const { user, business } = await requireMember(ctx, sessionToken, businessId, ["admin"], { unlicensedOk: true });
+  args: { businessId: v.id("businesses"), archived: v.boolean() },
+  handler: async (ctx, { businessId, archived }) => {
+    const { user, business } = await requireMember(ctx, businessId, ["admin"], { unlicensedOk: true });
     await ctx.db.patch(businessId, { archived });
     await logAudit(ctx, user, {
       businessId,
@@ -76,9 +76,9 @@ export const setArchived = mutation({
 });
 
 export const members = query({
-  args: { sessionToken: v.string(), businessId: v.id("businesses") },
-  handler: async (ctx, { sessionToken, businessId }) => {
-    await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  args: { businessId: v.id("businesses") },
+  handler: async (ctx, { businessId }) => {
+    await requireMember(ctx, businessId, ["admin", "manager"]);
     const ms = await ctx.db.query("memberships").withIndex("by_business", (q) => q.eq("businessId", businessId)).collect();
     const people = [];
     for (const m of ms) {
@@ -94,9 +94,9 @@ export const members = query({
 
 /** Adds someone by email: straight away if they have an account, otherwise when they sign up. */
 export const invite = mutation({
-  args: { sessionToken: v.string(), businessId: v.id("businesses"), email: v.string(), role },
-  handler: async (ctx, { sessionToken, businessId, role, ...args }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin"]);
+  args: { businessId: v.id("businesses"), email: v.string(), role },
+  handler: async (ctx, { businessId, role, ...args }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin"]);
     const email = args.email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(email)) throw new ConvexError("Enter a valid email address");
     const existing = await ctx.db.query("users").withIndex("by_email", (q) => q.eq("email", email)).unique();
@@ -125,14 +125,13 @@ export const invite = mutation({
 
 export const updateMember = mutation({
   args: {
-    sessionToken: v.string(),
     businessId: v.id("businesses"),
     userId: v.id("users"),
     role: v.optional(role),
     active: v.optional(v.boolean()),
   },
-  handler: async (ctx, { sessionToken, businessId, userId, ...patch }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin"], { unlicensedOk: true });
+  handler: async (ctx, { businessId, userId, ...patch }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin"], { unlicensedOk: true });
     const m = await membership(ctx, userId, businessId);
     if (!m) throw new ConvexError("User not found");
     if (userId === user._id && (patch.role !== undefined || patch.active === false)) {

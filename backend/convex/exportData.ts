@@ -42,8 +42,8 @@ type ByBusiness = {
 /** What an export contains. Admins only: it is every record the business has. */
 export const manifest = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    const { business } = await requireMember(ctx, sessionToken, businessId, ["admin"]);
+  handler: async (ctx, { businessId }) => {
+    const { business } = await requireMember(ctx, businessId, ["admin"]);
     return { business, tables: EXPORT_TABLES, retentionYears: RETENTION_YEARS, exportedAt: Date.now() };
   },
 });
@@ -51,8 +51,8 @@ export const manifest = query({
 /** One page of one table for the business. The app walks every table until `isDone`. */
 export const page = query({
   args: { ...scoped, table: exportTable, paginationOpts: paginationOptsValidator },
-  handler: async (ctx, { sessionToken, businessId, table, paginationOpts }) => {
-    await requireMember(ctx, sessionToken, businessId, ["admin"]);
+  handler: async (ctx, { businessId, table, paginationOpts }) => {
+    await requireMember(ctx, businessId, ["admin"]);
     // Every one of these tables has an index whose first field is businessId.
     const index = {
       suppliers: "by_business_name",

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'clerk/clerk.dart';
 import 'convex_client.dart';
 
 class AppUser {
@@ -73,91 +74,83 @@ const operations = {
 
 String _today() => DateTime.now().toIso8601String().substring(0, 10);
 
-/// Development auth: local accounts with PBKDF2-hashed passwords stored in Convex.
-/// When moving to Clerk, replace login/register with Clerk sign-in and pass the Clerk JWT
-/// to Convex (ctx.auth) instead of [token]; screens only depend on [user] and [token].
+/// Who is signed in, and which of their [businesses] they're working in. Clerk does the signing in
+/// ([Clerk]); this follows it: once Clerk says someone is signed in, `auth:signIn` finds or creates
+/// their JamPacked account (and joins any businesses that invited them), then their businesses load.
+/// Screens only depend on [user] and [business].
 ///
-/// After signing in the user picks which of their [businesses] they're working in today;
-/// that choice is remembered until the end of the day (or until they switch).
+/// After signing in the user picks which business they're working in today; that choice is
+/// remembered until the end of the day (or until they switch).
 class AuthService extends ChangeNotifier {
-  AuthService(this.convex);
+  AuthService(this.convex, this.clerk) {
+    convex.authToken = clerk.token;
+    clerk.addListener(_follow);
+  }
   final ConvexClient convex;
-  static const _key = 'session_token';
+  final Clerk clerk;
   static const _businessKey = 'business_today';
 
-  String? token;
   AppUser? user;
   bool loading = true;
   List<Business> businesses = [];
   Business? business;
 
-  Future<void> restore() async {
-    final prefs = await SharedPreferences.getInstance();
-    token = prefs.getString(_key);
-    if (token != null) {
-      try {
-        final me = await convex.query('auth:me', {'sessionToken': token});
-        user = me == null ? null : AppUser.fromJson(me);
-        if (user != null) await loadBusinesses(autoPick: true);
-      } catch (_) {
-        user = null;
-      }
-      if (user == null) {
-        token = null;
-        await prefs.remove(_key);
-      }
+  /// Why a Clerk sign-in didn't become a JamPacked one (e.g. email not verified), or null.
+  String? error;
+  bool _linking = false;
+
+  /// When the sign-in screen was first shown, so a new account's sign-up can be timed.
+  DateTime? signUpStarted;
+
+  Future<void> restore() => _follow();
+
+  /// Clerk changed (it also notifies on token refreshes): link a new sign-in once, clear on sign-out.
+  Future<void> _follow() async {
+    if (!clerk.signedIn) {
+      if (user != null || error != null || loading) _clear();
+      return;
     }
+    if (user != null || error != null || _linking) return;
+    _linking = true;
+    try {
+      user = AppUser.fromJson(await convex.mutation('auth:signIn'));
+      await loadBusinesses(autoPick: true);
+    } on ConvexException catch (e) {
+      user = null;
+      error = e.message;
+    } finally {
+      _linking = false;
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  void _clear() {
+    user = null;
+    business = null;
+    businesses = [];
+    error = null;
     loading = false;
     notifyListeners();
   }
 
-  Future<void> login(String email, String password) => _start(
-    convex.action('auth:login', {'email': email, 'password': password}),
-  );
-
-  /// [business] is the main business to create (name, programme, sectors...);
-  /// null for someone joining a business that invited them.
-  Future<void> register(
-    String name,
-    String email,
-    String password, {
-    Map<String, dynamic>? business,
-  }) => _start(
-    convex.action('auth:register', {
-      'name': name,
-      'email': email,
-      'password': password,
-      'business': business,
-    }),
-  );
-
-  /// Reports how long signing up took, from [started] to now, for the owner dashboard. Someone
-  /// invited to several businesses hasn't picked one yet, so isn't timed.
-  void timeSignUp(DateTime started) {
-    final b = business;
-    if (b == null) return;
+  /// Reports how long signing up took, from first seeing the sign-in screen to creating a first
+  /// business, for the owner dashboard. Once per app run; invited people aren't timed.
+  void timeSignUp() {
+    final (b, started) = (business, signUpStarted);
+    if (b == null || started == null) return;
+    signUpStarted = null;
     convex.mutation('analytics:recordTask', {
-      'sessionToken': token,
       'businessId': b.id,
       'task': 'signUp',
       'durationMs': DateTime.now().difference(started).inMilliseconds,
     }).ignore();
   }
 
-  Future<void> _start(Future<dynamic> call) async {
-    final res = await call;
-    token = res['token'];
-    final me = await convex.query('auth:me', {'sessionToken': token});
-    user = AppUser.fromJson(me);
-    (await SharedPreferences.getInstance()).setString(_key, token!);
-    await loadBusinesses(autoPick: true);
-    notifyListeners();
-  }
-
   /// Refreshes [businesses]. With [autoPick], reopens today's choice, or the only
   /// business when there is just one.
   Future<void> loadBusinesses({bool autoPick = false}) async {
-    final list = await convex.query('businesses:mine', {'sessionToken': token});
+    final list = await convex.query('businesses:mine');
     businesses = [for (final b in list as List) Business.fromJson(b)];
     if (!autoPick) {
       notifyListeners();
@@ -202,19 +195,8 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    final t = token;
-    token = null;
-    user = null;
-    business = null;
-    businesses = [];
-    final prefs = await SharedPreferences.getInstance();
-    prefs.remove(_key);
-    prefs.remove(_businessKey);
-    notifyListeners();
-    if (t != null) {
-      try {
-        await convex.mutation('auth:logout', {'sessionToken': t});
-      } catch (_) {}
-    }
+    (await SharedPreferences.getInstance()).remove(_businessKey);
+    await clerk.signOut();
+    _clear();
   }
 }

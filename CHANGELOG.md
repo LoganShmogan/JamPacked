@@ -12,11 +12,18 @@ GitHub release notes ([DOCUMENTATION.md §17](docs/DOCUMENTATION.md#17-ci-versio
 ## Unreleased
 
 ### App (Android, iOS, web)
+- **A new way to sign in.** Accounts now use Clerk: creating one checks your email with a code, and a forgotten
+  password can be reset. Everyone signs in again once: use **Sign up** with the same email as before and
+  your businesses and records are still there.
+- Signing up no longer asks for your business first: after creating your account, tap **Add business** to
+  set it up. People invited by a manager sign up with the email the invite went to and join straight away.
 - Insights times more everyday tasks: using or moving stock (transfers too), stocktakes, audits, raising
   and closing corrective actions, and holding or releasing stock, alongside receiving goods, making a
   batch, temperature checks and records.
 
 ### Behind the scenes
+- Passwords are no longer kept by JamPacked: signing in, password resets and limits on repeated attempts
+  are handled by Clerk. The old test accounts and their shared password are gone.
 - A payment made with a promotion code now unlocks the right plan (the plan comes from the price, not from
   the amount paid).
 - Both sites send security headers (HTTPS only, no framing by other sites).
@@ -26,6 +33,7 @@ GitHub release notes ([DOCUMENTATION.md §17](docs/DOCUMENTATION.md#17-ci-versio
   the owner dashboard.
 
 ### Website (jampacked.co.nz)
+- The owner dashboard signs in the same new way as the app.
 - Owner dashboard: how long tasks take can be shown for the last 7, 30 or 90 days, with the usual range
   (quick to slow), whether each task is getting quicker or slower than the period before, and how many
   people did it. Still durations and counts only, never what was recorded.

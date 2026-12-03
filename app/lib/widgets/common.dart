@@ -9,16 +9,15 @@ import '../theme.dart';
 extension AppContext on BuildContext {
   ConvexClient get convex => read<ConvexClient>();
   AuthService get auth => read<AuthService>();
-  String get token => read<AuthService>().token ?? '';
 
   /// Id of the business being worked in, or null on the business picker.
   String? get businessId => read<AuthService>().business?.id;
 
-  /// Shorthands that add the session token, and the current business, to every call.
+  /// Shorthands that add the current business to every call. Who is calling travels in the
+  /// Clerk token ([ConvexClient.authToken]), not in the args.
   Map<String, dynamic> _scoped(Map<String, dynamic> args) => {
     'businessId': ?businessId,
     ...args,
-    'sessionToken': token,
   };
   Future<dynamic> q(String path, [Map<String, dynamic> args = const {}]) =>
       convex.query(path, _scoped(args));
@@ -29,9 +28,9 @@ extension AppContext on BuildContext {
 
   /// For functions that belong to the user rather than a business (e.g. their custom programmes).
   Future<dynamic> userQ(String path, [Map<String, dynamic> args = const {}]) =>
-      convex.query(path, {...args, 'sessionToken': token});
+      convex.query(path, args);
   Future<dynamic> userM(String path, [Map<String, dynamic> args = const {}]) =>
-      convex.mutation(path, {...args, 'sessionToken': token});
+      convex.mutation(path, args);
 
   /// Reports how long a task took, from [started] to now (convex/analytics.ts), for the Insights
   /// screen and the owner dashboard. Fire and forget: it never gets in the way of the task itself.

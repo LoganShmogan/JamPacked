@@ -7,8 +7,8 @@ import { belowPar, expiryOf, lotsOnHand } from "./lib/stock";
 export const summary = query({
   // dayStart: start of "today" in the user's local time zone (the server runs in UTC)
   args: { ...scoped, dayStart: v.optional(v.number()) },
-  handler: async (ctx, { sessionToken, businessId, dayStart }) => {
-    const { business: settings } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, dayStart }) => {
+    const { business: settings } = await requireMember(ctx, businessId);
     const now = Date.now();
     const startOfDay = dayStart ?? now - 86_400_000;
     const todayDeliveries = (

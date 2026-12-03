@@ -88,7 +88,6 @@ void main() {
       'id': 'c1',
       'resolution': 'Binned it',
       'businessId': 'b1',
-      'sessionToken': 'tok',
     });
     expect(find.text('Closed'), findsWidgets);
     // Timed for Insights, and only once it's closed.
@@ -123,7 +122,6 @@ void main() {
       'description': 'Called exterminator',
       'severity': 'high',
       'businessId': 'b1',
-      'sessionToken': 'tok',
     });
     expect(find.text('Corrective action raised'), findsOneWidget);
   });

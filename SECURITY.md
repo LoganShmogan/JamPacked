@@ -25,10 +25,10 @@ Nothing secret belongs in this repository. Deploy secrets live in GitHub (Settin
 |---|---|
 | Convex deploy key | Delete it in the Convex dashboard (production → Settings → Deploy keys), create a new one with only `deployment:deploy`, and update the `CONVEX_DEPLOY_KEY` secret in GitHub |
 | Android upload keystore | Contact Google Play support to reset the upload key; never commit the new one |
-| A user's session token | Sessions are random tokens with a 7-day expiry; sign the user out (delete the session row) to revoke it immediately |
+| A user's sign-in | Revoke their sessions in the Clerk dashboard (Users → the user → Sessions), or ban the user there; tokens Convex accepts last a minute. To shut them out of JamPacked too, deactivate their `users` row (`active: false`) |
 | `STRIPE_WEBHOOK_SECRET` | Roll the signing secret in Stripe (Developers → Webhooks), then `npx convex env set STRIPE_WEBHOOK_SECRET` with the new one |
 | `CLOUDFLARE_API_TOKEN` | Roll or delete it in Cloudflare (My Profile → API Tokens) and update the GitHub secret; set `DEPLOY_ENABLED` to `false` until the new one is in place |
 
 ## How JamPacked is protected
 
-Password hashing, sessions, roles, business membership checks and the audit trail are described in [docs/DOCUMENTATION.md §9–10](docs/DOCUMENTATION.md#9-authentication-roles--security).
+Sign-in (Clerk), roles, business membership checks and the audit trail are described in [docs/DOCUMENTATION.md §9–10](docs/DOCUMENTATION.md#9-authentication-roles--security).

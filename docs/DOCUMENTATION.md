@@ -29,7 +29,7 @@ Live: https://app.jampacked.co.nz
 12. [Screens: user guide](#12-screens-user-guide)
 13. [Local development](#13-local-development)
 14. [Deployment](#14-deployment)
-15. [Migrating to Clerk](#15-migrating-to-clerk)
+15. [Clerk setup](#15-clerk-setup)
 16. [Known limitations & roadmap](#16-known-limitations--roadmap)
 17. [CI, versions & releases](#17-ci-versions--releases)
 18. [Performance](#18-performance)
@@ -94,14 +94,15 @@ Live: https://app.jampacked.co.nz
 ```
  ┌──────────────── Flutter app (web / Android / iOS) ───────────────┐
  │ screens ─► context.q / m / a ─► ConvexClient (HTTP JSON)        │
- │ AuthService: session token + business chosen for today           │
+ │ AuthService: Clerk sign-in + business chosen for today           │
  └──────────────────────────────┬───────────────────────────────────┘
                                 │  POST /api/query | /api/mutation | /api/action
+                                │  Authorization: Bearer <Clerk JWT, "convex" template>
                                 ▼
  ┌──────────────────────── Convex backend ──────────────────────────┐
  │ queries (read) · mutations (transactional writes) · actions      │
- │ (password hashing, Open Food Facts fetch)                         │
- │ Every business function: requireMember(token, businessId) → ... │
+ │ (Open Food Facts fetch) · auth.config.ts trusts Clerk's issuer   │
+ │ Every business function: requireMember(businessId) → ...         │
  │ → logAudit(businessId, ...)                                      │
  └──────────────────────────────────────────────────────────────────┘
 ```
@@ -161,7 +162,8 @@ JamPacked/
 │       ├── billing.ts           Licences: status, Stripe webhook events, matching a payment by hand
 │       ├── http.ts              HTTP routes: the Stripe webhook (signature checked)
 │       ├── migrations.ts        One-off: single-business install → multi-business
-│       ├── seed.ts              Test accounts for a deployment that isn't live yet (§14; needs SEED_ALLOWED)
+│       ├── auth.ts              signIn (link a Clerk sign-in to a users row), me
+│       ├── auth.config.ts       Trusts Clerk's tokens (CLERK_JWT_ISSUER_DOMAIN, §9)
 │       ├── lib/
 │       │   ├── session.ts       requireUser / requireMember / requirePlatformAdmin / inBusiness
 │       │   ├── licence.ts       Plan a business needs, its licence, read-only when unlicensed (BILLING_ENFORCED)
@@ -171,7 +173,6 @@ JamPacked/
 │       │   ├── module.ts        Load a business's module (built-in or custom)
 │       │   ├── stock.ts         recordMovement, createLot, FIFO, usable, below-par
 │       │   ├── retention.ts     RETENTION_YEARS = 7
-│       │   ├── password.ts      PBKDF2 hashing, random tokens
 │       │   ├── audit.ts         logAudit() + diff()
 │       │   ├── settings.ts      Default limits, temperature compliance rules
 │       │   ├── templates.ts     Built-in audit templates
@@ -185,11 +186,12 @@ JamPacked/
 │   ├── assets/help/guides.json  The how-to guides: the app's Help screen and the website's /help/ page
 │   └── lib/
 │       ├── main.dart            Providers, MaterialApp, auth gate (sign in → business → app)
-│       ├── config.dart          CONVEX_URL (dart-define)
+│       ├── config.dart          CONVEX_URL, CLERK_PUBLISHABLE_KEY (dart-define)
 │       ├── theme.dart           Jam colours from the logo + colour tokens
 │       ├── services/
-│       │   ├── convex_client.dart
-│       │   └── auth_service.dart  Session, businesses, today's business
+│       │   ├── convex_client.dart  Sends the Clerk token as a bearer token
+│       │   ├── auth_service.dart  Follows Clerk; businesses, today's business
+│       │   └── clerk/           Clerk sign-in: clerk_flutter on phones, Clerk JS on web (§9)
 │       ├── widgets/
 │       │   ├── common.dart      QueryBuilder, Pill, helpers, constants
 │       │   ├── business_form.dart  Name, programme cards, sectors
@@ -232,8 +234,7 @@ multi-business change still validates until `migrations:toMultiBusiness` has run
 ### Accounts and businesses
 | Table | Fields | Notes |
 |---|---|---|
-| `users` | `email` (unique, `by_email`), `name`, `passwordHash`, `passwordSalt`, `active`, `createdAt`, legacy `role?` | Roles now live on memberships. |
-| `sessions` | `userId`, `token` (`by_token`), `expiresAt` (7 days) | Deleted on logout (the only delete in the backend). |
+| `users` | `email` (unique, `by_email`), `name` (follows Clerk), `tokenIdentifier?` (Clerk identity, `by_tokenIdentifier`; set on first Clerk sign-in), `active`, `platformAdmin?`, `createdAt`, legacy `role?`, `passwordHash?`/`passwordSalt?` (pre-Clerk accounts only) | Roles live on memberships. Passwords are Clerk's (§9). |
 | `businesses` | `name`, `jurisdiction` (NZ/AU), `region?` (NZ region or AU state, `lib/regions.ts`; asked for at sign-up, unset on older businesses), `registrationNumber?`, `address?`, `chilledMaxC` (5), `frozenMaxC` (-15), `hotMinC` (60), `expiryWarningDays` (3), `programme` (NP1/NP2/NP3/custom), `customProgrammeId?`, `sectors[]`, `operation?` (kitchen/manufacturer/farm/retail/mixed; unset = mixed), `ownerId`, `archived`, `createdAt` | Replaces the old single-row `settings` table (kept only for the migration). Archived, never deleted. |
 | `memberships` | `userId`, `businessId`, `role` (admin/manager/staff), `active`, `createdAt` | `by_user`, `by_business`, `by_user_business`. |
 | `invites` | `businessId`, `email`, `role`, `invitedByName`, `createdAt`, `acceptedAt?` | Claimed when that email signs up. |
@@ -287,20 +288,20 @@ multi-business change still validates until `migrations:toMultiBusiness` has run
 
 ## 5. Backend (Convex) reference
 
-Function names are `module:function`. **Business-scoped functions take `sessionToken` and `businessId`**
-(the app adds both to every call); they start with `requireMember`, which rejects anyone who isn't an active
-member of that business, and every record fetched by id is checked with `inBusiness` so ids from another
-business behave as "not found". User-level functions (sign-in, my businesses, my custom programmes) take
-only `sessionToken`. Errors meant for users are `ConvexError("message")`, shown as a red snackbar.
+Function names are `module:function`. Who is calling comes from the Clerk token on the request (§9), never
+from args. **Business-scoped functions take `businessId`** (the app adds it to every call); they start with
+`requireMember`, which rejects anyone who isn't an active member of that business, and every record fetched
+by id is checked with `inBusiness` so ids from another business behave as "not found". User-level functions
+(sign-in, my businesses, my custom programmes) need only the signed-in user. Errors meant for users are
+`ConvexError("message")`, shown as a red snackbar.
 
 Role legend (role **in that business**): **any** = any member, **mgr** = admin or manager, **admin**.
 
 ### `auth` (user-level)
 | Function | Role | Description |
 |---|---|---|
-| `register(email, name, password, business?)` | public | Creates the account and its main business (`{name, programme, sectors?, jurisdiction?, ...}`), making the creator admin. Without `business`, only works if the email has pending invites, which are claimed. |
-| `login(email, password)` | public | Constant-time hash check; logs `login` / `login_failed`. Returns `{token}`. |
-| `logout()`, `me()` | user | `me` returns `{_id, email, name}`. |
+| `signIn()` | Clerk sign-in | Called by the app and `/admin` right after Clerk signs someone in. Finds their `users` row by `tokenIdentifier`, or links an existing account with the same **verified** email, or creates one and claims pending invites. Refuses an unverified email or a deactivated account; takes the name from Clerk; logs `register` / `login`. Returns `{_id, email, name}`. A new account with no invites then sets up a business with `businesses:create`. |
+| `me()` | user | `{_id, email, name}`, or null when signed out. |
 
 ### `businesses`
 | Function | Role | Description |
@@ -433,7 +434,7 @@ times it was done, by how many businesses and people. Durations and counts only.
 - `platform:overview()` (platform admin): users, businesses (active in the last 7/30 days, by programme,
   and by country then region), sign-ups per week for 12 weeks, and a per-business list (members, last activity) for
   support. Counts only, never a business's records. Activity is the newest audit log row per business.
-- `platform:setPlatformAdmin(email, platformAdmin)`, `platform:createPlatformAdmin(email, name, password)` (internal): see §9.
+- `platform:setPlatformAdmin(email, platformAdmin)` (internal): see §9.
 - `platform:setBusinessRegion(businessId, region)` (internal): fill in the region of a business created
   before regions were asked for.
 
@@ -561,16 +562,23 @@ them against your registration and your verifier's expectations.
 
 ## 9. Authentication, roles & security
 
-**Development auth (current):**
-- Passwords: PBKDF2-SHA256, 100,000 iterations, 16-byte random salt per user, 256-bit derived key,
-  computed in Convex **actions** via Web Crypto. Plain-text passwords are never stored or logged.
-- Comparison is constant-time.
-- Sessions: 32 random bytes (hex), 7-day expiry, stored in `sessions`; the app keeps the token in
-  `shared_preferences` (localStorage on web).
-- Every public function resolves the user from the token; business functions also require an active
-  membership of that business (`requireMember`). Inactive users, removed members and expired sessions are
-  rejected, and ids from another business are "not found" (`inBusiness`).
-- Failed sign-ins are logged (`login_failed`) with the attempted email.
+**Sign-in is Clerk's** (setup: §15). Clerk holds the identity: email, password (and resets), email
+verification codes, rate limiting and, later, Google / Apple sign-in. Convex keeps the `users` row,
+memberships, roles and all business data.
+- The app and `/admin` sign in with Clerk, then send a JWT from Clerk's **`convex` JWT template** with every
+  request (`Authorization: Bearer`). `backend/convex/auth.config.ts` trusts tokens from the issuer in the
+  deployment's `CLERK_JWT_ISSUER_DOMAIN` with audience `convex`; Convex checks the signature and expiry.
+- `getUser` (`lib/session.ts`) is the only place a request becomes a user: `ctx.auth.getUserIdentity()`, then
+  the `users` row with that `tokenIdentifier`. No args carry identity, so one can't be forged.
+- **Linking** (`auth:signIn`, called once after each Clerk sign-in): an existing account with the same email
+  is linked on first sign-in, so accounts from before Clerk keep their businesses. Only a **verified** email
+  links or claims invites, so nobody can sign up with someone else's address and take their account or invite.
+- Every business function also requires an active membership of that business (`requireMember`). Inactive
+  users and removed members are rejected, and ids from another business are "not found" (`inBusiness`).
+- Sign-ups and sign-ins are in the audit trail (`register`, `login`). Failed attempts are Clerk's, in its
+  dashboard.
+- Anyone can create an account (Clerk's access mode is Open), and a new account can set up a business. That's
+  intended: the business is read-only until it's licensed once `BILLING_ENFORCED` is on.
 
 **Roles are per business** (a membership): someone can be admin of their own café and staff at another.
 Sign-up makes you admin of the business you create; admins add people under **More → Members** (an
@@ -591,18 +599,12 @@ existing account is added at once, a new email becomes an invite claimed when th
 
 **Platform admins** are JamPacked's own staff, not a business role: `users.platformAdmin` lets someone
 see the owner dashboard (`jampacked.co.nz/admin`, `platform:overview`). It can't be set from the apps;
-grant it from the CLI with the internal mutation (on the live server, through the same tunnel as §14's
-migration):
+they sign up through Clerk first (on the website's `/admin` or in the app; no business needed), then it's
+granted with the internal mutation. On dev from the CLI; on production, the Convex dashboard's Functions page
+(`--prod` from the CLI points at the wrong deployment, see §14):
 ```bash
 npx convex run platform:setPlatformAdmin '{"email":"you@example.com","platformAdmin":true}'
 ```
-Someone with no account yet (sign-up needs a business) gets one with the dashboard already on:
-```bash
-npx convex run platform:createPlatformAdmin '{"email":"…","name":"…","password":"…"}'
-```
-
-**Known gaps (acceptable for dev, fix before real use):** open registration (anyone with the URL can
-create an account and a business of their own); no rate limiting on login; no password reset. Clerk (§15) resolves these.
 
 ---
 
@@ -638,19 +640,26 @@ Note: a Convex admin (dashboard / admin key) can still edit data directly. Prote
   `{baseUrl}/api/{kind}` with `{path, args, format: "json"}`. Strips `null` values recursively (Convex
   rejects explicit nulls for optional fields). Throws `ConvexException` with the server's `ConvexError`
   message, or a generic message for unexpected errors (details go to the debug console).
-  `changes` (`ValueNotifier<int>`) increments after each mutation/action.
-- **`AuthService`** (`services/auth_service.dart`, `ChangeNotifier`): `restore()` validates a saved token
-  via `auth:me` and loads `businesses` (`businesses:mine`). The business chosen today is remembered in
-  `shared_preferences` with the date, so the picker shows again tomorrow; with only one open business it is
-  chosen automatically. `selectBusiness`, `switchBusiness`, `refreshCurrent`, `login`,
-  `register(..., business:)`, `logout`. Exposes `user` (`AppUser`; `role`, `isManager`, `isAdmin` are the
-  role **in the current business**), `business` and `token`.
+  `changes` (`ValueNotifier<int>`) increments after each mutation/action. `authToken` (set by `AuthService`)
+  supplies the Clerk JWT, sent as `Authorization: Bearer <jwt>`.
+- **`Clerk`** (`services/clerk/`): the only part of the app that knows Clerk. `clerk_mobile.dart` wraps
+  `clerk_flutter` (Android/iOS: its own sign-in, sign-up, code and reset panels); `clerk_web.dart` loads Clerk JS
+  and sends people to Clerk's hosted sign-in page (`clerk_flutter` has no web support). A conditional import
+  picks one at build time, so the web build never includes `clerk_flutter`. `web/index.html` stubs
+  `PasskeyAuthenticator`, because Flutter registers the web half of `clerk_flutter`'s passkeys plugin anyway.
+- **`AuthService`** (`services/auth_service.dart`, `ChangeNotifier`): follows `Clerk`. When Clerk is signed in
+  it calls `auth:signIn` once, then loads `businesses` (`businesses:mine`); if that's refused (unverified email,
+  deactivated account) `error` says why and the login screen offers to sign out. On sign-out it clears. The
+  business chosen today is remembered in `shared_preferences` with the date, so the picker shows again
+  tomorrow; with only one open business it is chosen automatically. `selectBusiness`, `switchBusiness`,
+  `refreshCurrent`, `timeSignUp`, `logout`. Exposes `user` (`AppUser`; `role`, `isManager`, `isAdmin` are the
+  role **in the current business**) and `business`.
 
 ### Shared widgets & helpers (`widgets/common.dart`)
 | Name | Purpose |
 |---|---|
-| `context.q / m / a` | Query / mutation / action with the session token **and current `businessId`** added |
-| `context.userQ / userM` | User-level calls (custom programmes): session token only |
+| `context.q / m / a` | Query / mutation / action with the **current `businessId`** added |
+| `context.userQ / userM` | User-level calls (custom programmes): no business |
 | `context.run(fn, success:)` | Runs a call; shows errors (and optional success) as snackbars; returns null on failure |
 | `context.toast(msg, error:)` | Snackbar |
 | `context.recordTask(task, started)` | Reports how long a task took (fire and forget; a failure never affects the task) |
@@ -728,9 +737,13 @@ title/theme colour. What's left for the stores: [issues/app-store-release.md](is
 ## 12. Screens: user guide
 
 ### Sign up, sign in and choosing a business
-- **Create an account**: your name, email and password, then **set up your main business**: its name, the
-  programme it follows (each card lists who it's for) and which kinds of business apply. Someone invited
-  by a manager ticks **"I've been invited"** instead and joins that business.
+- **Sign in or create an account** with Clerk: on phones its panel is on the sign-in screen, on the web the
+  button opens Clerk's sign-in page. Creating an account asks for your name, email and a password, and
+  emails a code to check the address. Forgotten passwords are reset there too.
+- Someone invited by a manager signs up with **the email address the invite went to** and joins that business
+  straight away. Anyone else sees "You are not part of any business yet" and taps **Add business** to set up
+  their main business: its name, the programme it follows (each card lists who it's for) and which kinds of
+  business apply.
 - After signing in you see **Your businesses** with each one's programme, your role and open actions. Pick
   the one you're working in today; the app remembers it until tomorrow (or until **More → Switch business**).
   **Add business** creates another one you run. Archived businesses are under "Show archived".
@@ -832,6 +845,7 @@ one file, `app/assets/help/guides.json`; keep their button names in step with th
 ```bash
 # Backend (local Convex, no account) → http://127.0.0.1:3210
 cd backend && npm install
+CONVEX_AGENT_MODE=anonymous npx convex env set CLERK_JWT_ISSUER_DOMAIN https://creative-pheasant-2405.clerk.accounts.dev   # once (§15)
 CONVEX_AGENT_MODE=anonymous npx convex dev     # watches & redeploys on save, type-checks
 
 # App
@@ -841,19 +855,23 @@ flutter run -d emulator-5554 --dart-define=CONVEX_URL=http://10.0.2.2:3210   # A
 flutter run -d <iphone>     --dart-define=CONVEX_URL=http://<your-LAN-ip>:3210
 ```
 
-- `CONVEX_URL` defaults to `http://127.0.0.1:3210` (`app/lib/config.dart`).
+- `CONVEX_URL` defaults to `http://127.0.0.1:3210` and `CLERK_PUBLISHABLE_KEY` to the development Clerk
+  instance (`app/lib/config.dart`). Sign in with a Clerk account; web sign-in needs a release build (§15).
 - Backend type check: `cd backend && npm run typecheck`. App lints: `cd app && flutter analyze`.
 - Unit tests (100% coverage enforced): `cd backend && npm run test:coverage` and
   `cd app && flutter test --coverage && dart run tool/check_coverage.dart`. See
   [TESTING.md](TESTING.md) for structure, helpers and how to add tests.
-- Calling functions by hand:
+- Calling functions by hand: internal ones with `npx convex run`; public ones need a Clerk token from the
+  `convex` template (in the browser console of the signed-in web app:
+  `await Clerk.session.getToken({template: "convex"})`), which lasts a minute:
   ```bash
   curl -X POST http://127.0.0.1:3210/api/query -H 'content-type: application/json' \
-    -d '{"path":"dashboard:summary","args":{"sessionToken":"<token>","businessId":"<id>"},"format":"json"}'
+    -H "authorization: Bearer $JWT" \
+    -d '{"path":"dashboard:summary","args":{"businessId":"<id>"},"format":"json"}'
   ```
 - Convex dashboard for the local deployment: `npx convex dashboard`.
-- Website: `cd web && npm install && NEXT_PUBLIC_CONVEX_URL=http://127.0.0.1:3210 npm run dev`
-  (http://localhost:3000; the owner dashboard is `/admin`). `npm run lint` and `npm run build` check it.
+- Website: `cd web && npm install && cp .env.example .env.local && npm run dev`
+  (http://localhost:3000; the owner dashboard is `/admin`, signed in with Clerk). `npm run lint` and `npm run build` check it.
   Without `NEXT_PUBLIC_CONVEX_URL` it talks to production.
 - **Help guides:** edit `app/assets/help/guides.json` only. `npm run build` (and `npm run sync-guides`) copies
   it to `web/src/lib/guides.json`; commit both. A website test fails if they differ.
@@ -915,49 +933,53 @@ Close the terminal afterwards: with `CONVEX_DEPLOY_KEY` set, `npx convex` comman
 **Environment variables** go on the deployment, not in the repo: `npx convex env set NAME value` (add
 `--prod` for production). Which ones: `backend/.env.example`.
 
-**Test accounts (dev, or production before launch only).** `backend/convex/seed.ts` wipes every table and
-builds the test accounts through the app's own mutations, a simulated day at a time, so they have history.
-It refuses to run unless the deployment has `SEED_ALLOWED=true`; **remove that variable before launch**.
-```bash
-cd backend
-npx convex env set SEED_ALLOWED true
-npx convex run seed:run '{"confirm":"wipe everything"}'
-```
-Every account's password is `jampacked-test`. Who each account is and what to test with it:
-[test-accounts.md](test-accounts.md).
-
-| Account | What it is |
-|---|---|
-| `full@jampacked.test` | Everything: Harbour Kitchen & Farm (mixed, NP3, 45 days): deliveries (partial, rejected, voided), recipes with checks, batches and harvests, a voided batch, plans with a shortfall, holds, a transfer, stocktakes, audits, records, open and closed CAs, Insights. Also owns Fiona's Farm Shop (custom programme with a Brix harvest check) and an archived café. Platform admin (owner dashboard). |
-| `manager@` / `staff@jampacked.test` | Manager and staff at Harbour Kitchen & Farm; `staff@` is also staff at Southern Preserves. `pending@` is invited but hasn't signed up. |
-| `factory@jampacked.test` | Big: Southern Preserves Ltd (manufacturer, NP2 spreads, 60 days), jam and chutney with pH checks, dispatches to four customers. `qa@` (manager) and `line@` (staff). |
-| `farm@jampacked.test` | Riverbend Orchard & Apiary (farm, NP1 horticulture + honey, 30 days): four growing areas, harvests with harvest and tutin checks. `picker@` (staff). |
-| `shop@jampacked.test` | Corner Dairy (retail, NP2 retail chilled/frozen, 21 days): goods in and sales only, no Production tab. |
-| `cafe@jampacked.test` | Small: Kai Corner Café (kitchen, NP2, 14 days). |
-| `ece@jampacked.test` | Smaller: Little Kiwis ECE (kitchen, NP2 ECE, 10 days). |
-| `new@jampacked.test` | A new business with nothing in it. |
+**Test accounts:** the old seed (`seed.ts`, `@jampacked.test` accounts with a shared password) was removed
+with the move to Clerk, because accounts now live in Clerk. New demo and test accounts are still to come.
 
 **Operations:** logs with `npx convex logs` (`--prod` for production) or the dashboard's Logs page; data,
 functions, backups and env vars are in the dashboard too.
 
 ---
 
-## 15. Migrating to Clerk
+## 15. Clerk setup
 
-The app is structured so only auth plumbing changes:
+Sign-in is Clerk's (§9). Each Clerk **instance** pairs with one Convex deployment:
 
-1. **Clerk:** create an application, add a JWT template named `convex`.
-2. **Convex:** add `backend/convex/auth.config.ts`:
-   ```ts
-   export default { providers: [{ domain: "https://<your-clerk-domain>", applicationID: "convex" }] };
-   ```
-3. **Backend:** change `getUser` in `lib/session.ts` to use `ctx.auth.getUserIdentity()` and find/create
-   the `users` row by Clerk `subject` (add a `clerkId` field + index). `sessionToken` args can then be
-   removed (or ignored); all permission checks keep working via `requireUser`/`requireMember`.
-4. **Flutter:** add `clerk_flutter`, replace `AuthService.login/register` with Clerk sign-in, and send the
-   Clerk JWT as `Authorization: Bearer <jwt>` in `ConvexClient` (the HTTP API accepts it).
-   Screens depend only on `AuthService.user`, so they don't change.
-5. Remove `passwordHash`/`passwordSalt` and the `sessions` table once migrated.
+| Clerk instance | Publishable key | Convex deployment (`CLERK_JWT_ISSUER_DOMAIN`) |
+|---|---|---|
+| Development (`creative-pheasant-2405.clerk.accounts.dev`) | `pk_test_…`, the default in `app/lib/config.dart` and `web/.env.example` | dev `insightful-dodo-192`, and any local backend |
+| Production (`clerk.jampacked.co.nz`) | `pk_live_…`, `CLERK_KEY` in `deploy/deploy.sh` | production `adjoining-alligator-324` |
+
+**Clerk dashboard settings** (repeat for each instance; production starts empty):
+1. **User & authentication:** email with password; **verify at sign-up** on; **first and last name** required.
+2. **Access mode:** Open.
+3. **JWT templates → New → Convex**, named exactly `convex`. Its claims must include `aud: "convex"`, `email`,
+   `email_verified` and `name` (the Convex preset has them).
+4. **Native applications:** leave enabled (the phone apps use Clerk's native API). For production, add the
+   Android package and iOS bundle id here before store builds; Google / Apple sign-in also needs their
+   redirect URLs in the allowlist.
+5. Copy the **Frontend API URL** (the issuer) and the **publishable key**. The secret key isn't used anywhere.
+
+**Convex:** set the issuer on the deployment, then deploy. A deployment without it refuses
+`auth.config.ts`, so set it before pushing:
+```bash
+npx convex env set CLERK_JWT_ISSUER_DOMAIN https://creative-pheasant-2405.clerk.accounts.dev   # dev or local
+```
+On production, set it in the Convex dashboard (Settings → Environment variables) to the production Frontend
+API, e.g. `https://clerk.jampacked.co.nz`.
+
+**Builds:** the app takes the key as `--dart-define=CLERK_PUBLISHABLE_KEY=…` and the website as
+`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`; both default to (or are given) the development key, and
+`deploy/deploy.sh` passes the production one. It refuses to run until `CLERK_KEY` is filled in.
+
+**Going live** (once): in Clerk, **Go to prod** with domain `jampacked.co.nz` and add the DNS records it lists in
+Cloudflare as **DNS only** (grey cloud). Redo the dashboard settings above, set `CLERK_JWT_ISSUER_DOMAIN` on
+production Convex, put the `pk_live_` key in `deploy.sh`, then release. Existing live accounts sign up in Clerk
+with the same email and are linked to their old account on first sign-in.
+
+**Web gotchas:** `flutter run -d chrome` stops serving when the tab goes to Clerk's sign-in page, so test web
+sign-in with a release build: `flutter build web --dart-define=CONVEX_URL=…`, then serve `build/web` (e.g.
+`python3 -m http.server 5173`) and open `http://localhost:5173`.
 
 ---
 
@@ -979,7 +1001,6 @@ The app is structured so only auth plumbing changes:
 - **Large businesses**: some queries read whole indexes (e.g. stock on hand, production trace over the last
   2000 runs); pagination would be needed
   at very large scale.
-- **Dev auth** (§9): no password reset, no rate limiting; Clerk resolves these.
 - **The web app's first load on a phone** takes about 17 s on a weak 4G signal (2.65 MB before the sign-in
   screen): §18 and [issues/speed.md](issues/speed.md).
 

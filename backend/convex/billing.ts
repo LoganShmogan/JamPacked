@@ -8,8 +8,8 @@ import { requireMember, scoped } from "./lib/session";
 /** The business's licence: what it needs, what it has, and whether it's read-only (for a billing page). */
 export const status = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    const { business } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    const { business } = await requireMember(ctx, businessId);
     return await licence(ctx, business);
   },
 });

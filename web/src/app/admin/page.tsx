@@ -1,19 +1,11 @@
 "use client";
 
-// The owner dashboard: how JamPacked is doing. Signs in with the app's own accounts (until Clerk) and
-// only works for users with `platformAdmin` set; the check happens in Convex (platform:overview).
+// The owner dashboard: how JamPacked is doing. Signs in with Clerk (lib/clerk.ts) and only works for users
+// with `platformAdmin` set; the check happens in Convex (platform:overview).
 import { useEffect, useState } from "react";
+import { type Clerk, clerkKey, convexToken, loadClerk } from "@/lib/clerk";
 import { convex, fns, type Overview } from "@/lib/convex";
 import { duration } from "@/lib/format";
-
-const TOKEN_KEY = "jampacked-admin-token";
-
-// sessionStorage can throw (private windows, blocked storage); the page works without it.
-const stored = {
-  get: () => { try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; } },
-  set: (v: string) => { try { sessionStorage.setItem(TOKEN_KEY, v); } catch {} },
-  clear: () => { try { sessionStorage.removeItem(TOKEN_KEY); } catch {} },
-};
 
 const message = (e: unknown) => {
   const data = (e as { data?: unknown }).data;
@@ -29,80 +21,71 @@ function ago(t: number | null) {
 }
 
 export default function AdminPage() {
-  // Signed in and loaded: the session token and the numbers it fetched, always together.
-  const [session, setSession] = useState<{ token: string; data: Overview } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [clerk, setClerk] = useState<Clerk | null>(null);
+  const [data, setData] = useState<Overview | null>(null);
+  const [error, setError] = useState<string | null>(clerkKey ? null : "Signing in isn't set up: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY is missing.");
   const [busy, setBusy] = useState(false);
 
-  async function load(t: string, taskDays: number) {
+  // Clerk tokens last a minute, so each load gets a fresh one. `first` links the Clerk sign-in to the
+  // JamPacked account (auth:signIn) once per visit.
+  async function load(c: Clerk, taskDays: number, first = false) {
+    setBusy(true);
     try {
-      setSession({ token: t, data: await convex.query(fns.overview, { sessionToken: t, taskDays }) });
+      convex.setAuth(await convexToken(c));
+      if (first) await convex.mutation(fns.signIn, {});
+      setData(await convex.query(fns.overview, { taskDays }));
       setError(null);
     } catch (e) {
       setError(message(e));
-      setSession(null);
+      setData(null);
     } finally {
       setBusy(false);
     }
   }
 
-  // Pick up a sign-in from earlier in this tab; an expired one just shows the sign-in form.
+  // Coming back from Clerk's sign-in page, or already signed in: load straight away.
   useEffect(() => {
-    const t = stored.get();
-    if (!t) return;
-    convex.query(fns.overview, { sessionToken: t, taskDays: 30 }).then(
-      (data) => setSession({ token: t, data }),
-      () => stored.clear(),
+    if (!clerkKey) return;
+    loadClerk(clerkKey).then(
+      (c) => {
+        setClerk(c);
+        if (c.user) void load(c, 30, true);
+      },
+      (e) => setError(message(e)),
     );
   }, []);
 
-  // onSubmit rather than a form action, which would clear the email after a wrong password.
-  async function signIn(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    setBusy(true);
+  async function signOut() {
+    await clerk!.signOut();
+    convex.clearAuth();
+    setData(null);
     setError(null);
-    try {
-      const { token: t } = await convex.action(fns.login, {
-        email: String(form.get("email")),
-        password: String(form.get("password")),
-      });
-      stored.set(t);
-      await load(t, 30);
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
   }
 
-  if (!session) {
+  if (!data) {
     return (
       <div className="mx-auto max-w-sm px-4 py-16">
         <h1 className="text-2xl font-bold">Owner dashboard</h1>
         <p className="mt-2 text-sm text-muted">For JamPacked staff. Sign in with your JamPacked account.</p>
-        <form onSubmit={signIn} className="mt-6 flex flex-col gap-3">
-          <input name="email" type="email" required autoComplete="email" placeholder="Email"
-            className="rounded-lg border border-border bg-surface px-3 py-2" />
-          <input name="password" type="password" required autoComplete="current-password" placeholder="Password"
-            className="rounded-lg border border-border bg-surface px-3 py-2" />
-          <button disabled={busy} className="rounded-full bg-jam-dark px-4 py-2 font-semibold text-on-jam hover:opacity-90 disabled:opacity-60">
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
+        <div className="mt-6 flex flex-col gap-3">
+          {clerk?.user ? (
+            <button onClick={signOut} disabled={busy} className="rounded-full border border-border px-4 py-2 font-semibold hover:bg-surface disabled:opacity-60">
+              {busy ? "Loading…" : "Sign out"}
+            </button>
+          ) : (
+            <button onClick={() => clerk!.redirectToSignIn()} disabled={!clerk} className="rounded-full bg-jam-dark px-4 py-2 font-semibold text-on-jam hover:opacity-90 disabled:opacity-60">
+              Sign in
+            </button>
+          )}
           {error && <p role="alert" className="text-sm text-jam-dark">{error}</p>}
-        </form>
+        </div>
       </div>
     );
   }
 
-  const { token, data } = session;
   const b = data.businesses;
-  const reload = (taskDays: number) => { setBusy(true); void load(token, taskDays); };
+  const reload = (taskDays: number) => void load(clerk!, taskDays);
 
-  async function signOut() {
-    await convex.mutation(fns.logout, { sessionToken: token }).catch(() => {});
-    stored.clear();
-    setSession(null);
-  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">

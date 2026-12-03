@@ -115,7 +115,7 @@ void main() {
 
   testWidgets('sign out returns to the sign-in screen', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    final convex = fakeWith({'auth:logout': (_) => null});
+    final convex = fakeWith();
     final auth = signedIn(convex);
     // Through the real auth gate, which swaps the shell out when the user goes away.
     await pumpScreen(
@@ -129,7 +129,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapOn(tester, find.text('Sign out'));
     expect(auth.user, isNull);
-    expect(convex.callsTo('auth:logout'), hasLength(1));
+    expect((auth.clerk as FakeClerk).signOuts, 1);
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 }

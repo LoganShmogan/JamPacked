@@ -46,7 +46,6 @@ export type Overview = {
 };
 
 export const fns = {
-  login: makeFunctionReference<"action", { email: string; password: string }, { token: string }>("auth:login"),
-  logout: makeFunctionReference<"mutation", { sessionToken: string }, null>("auth:logout"),
-  overview: makeFunctionReference<"query", { sessionToken: string; taskDays?: number }, Overview>("platform:overview"),
+  signIn: makeFunctionReference<"mutation", Record<string, never>, { _id: string; email: string; name: string }>("auth:signIn"),
+  overview: makeFunctionReference<"query", { taskDays?: number }, Overview>("platform:overview"),
 };

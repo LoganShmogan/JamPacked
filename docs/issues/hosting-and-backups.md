@@ -35,7 +35,7 @@ Production runs on **Convex Cloud** (database + functions) with the website and 
 - [ ] Decide where the data is stored and state it in the privacy policy (NZ Privacy Act 2020 allows
   offshore storage, but customers should be told where it is). Production is in Sydney (`aws-ap-southeast-2`).
 - [ ] Stripe webhook on production: in progress, see [billing-stripe.md](billing-stripe.md). No other env
-  vars are needed yet (`BILLING_ENFORCED` stays off, `SEED_ALLOWED` only for the demo logins)
+  vars are needed yet (`BILLING_ENFORCED` stays off; `CLERK_JWT_ISSUER_DOMAIN` once Clerk is live)
 - [x] Copy the existing live data across: not needed, loganserver only held seeded test accounts
 - [ ] Uptime monitoring / alerting for the website and backend
 
@@ -46,7 +46,7 @@ Production runs on **Convex Cloud** (database + functions) with the website and 
   history if loganserver is ever wanted for staging.
 
 ## Notes
-- The apps don't store business data on the device, only the session token, so changing hosting only
+- The apps don't store business data on the device, only Clerk's sign-in, so changing hosting only
   means changing `CONVEX_URL` (`app/lib/config.dart`) and rebuilding.
 - Option not taken: staying self-hosted on loganserver would have needed scheduled off-server backups,
   tested restores, monitoring and a plan for disk, power and internet failures.

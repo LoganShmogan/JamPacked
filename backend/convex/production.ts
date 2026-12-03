@@ -46,8 +46,8 @@ async function batchStock(ctx: QueryCtx, run: Doc<"productionRuns">) {
 /** What the next batch will be called, for the app to show before anything is saved. */
 export const batchCode = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    await requireMember(ctx, businessId);
     return await nextBatchCode(ctx, businessId);
   },
 });
@@ -59,8 +59,8 @@ export const batchCode = query({
  */
 export const plan = query({
   args: { ...scoped, productId: v.id("products"), qty: v.number() },
-  handler: async (ctx, { sessionToken, businessId, productId, qty }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, productId, qty }) => {
+    await requireMember(ctx, businessId);
     const product = inBusiness(await ctx.db.get(productId), businessId, "Product");
     if (!product.recipe) throw new ConvexError(`${product.name} has no recipe`);
     if (!(qty > 0)) throw new ConvexError("Quantity must be more than 0");
@@ -139,8 +139,8 @@ export const create = mutation({
     plannedId: v.optional(v.id("plannedBatches")),
     checks: v.optional(v.array(v.object({ recordType: v.string(), values: v.record(v.string(), answerValue) }))),
   },
-  handler: async (ctx, { sessionToken, businessId, inputs, kind = "make", areaId, plannedId, checks = [], ...args }) => {
-    const { user, business } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, inputs, kind = "make", areaId, plannedId, checks = [], ...args }) => {
+    const { user, business } = await requireMember(ctx, businessId);
     const harvest = kind === "harvest";
     if (!(args.qty > 0)) throw new ConvexError(harvest ? "Say how much you harvested" : "Say how much you made");
     const area = areaId && inBusiness(await ctx.db.get(areaId), businessId, "Area");
@@ -296,8 +296,8 @@ async function productFor(
 
 export const list = query({
   args: { ...scoped, limit: v.optional(v.number()) },
-  handler: async (ctx, { sessionToken, businessId, limit }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, limit }) => {
+    await requireMember(ctx, businessId);
     return await ctx.db
       .query("productionRuns")
       .withIndex("by_business_madeAt", (q) => q.eq("businessId", businessId))
@@ -309,8 +309,8 @@ export const list = query({
 /** One run with its batch's stock: how much is left and who it went to. */
 export const get = query({
   args: { ...scoped, id: v.id("productionRuns") },
-  handler: async (ctx, { sessionToken, businessId, id }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id }) => {
+    await requireMember(ctx, businessId);
     const run = await ctx.db.get(id);
     if (!run || run.businessId !== businessId) return null;
     const checks = await ctx.db.query("records").withIndex("by_productionRun", (q) => q.eq("productionRunId", id)).collect();
@@ -324,8 +324,8 @@ export const get = query({
  */
 export const trace = query({
   args: { ...scoped, search: v.string() },
-  handler: async (ctx, { sessionToken, businessId, search }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, search }) => {
+    await requireMember(ctx, businessId);
     const term = search.trim().toLowerCase();
     if (!term) return [];
     const runs = await ctx.db
@@ -351,8 +351,8 @@ export const trace = query({
  */
 export const voidRun = mutation({
   args: { ...scoped, id: v.id("productionRuns"), reason: v.string() },
-  handler: async (ctx, { sessionToken, businessId, id, reason }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, id, reason }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     if (!reason.trim()) throw new ConvexError("Say why the batch is being voided");
     const run = inBusiness(await ctx.db.get(id), businessId, "Batch");
     if (run.voided) throw new ConvexError(`Batch ${run.batchCode} is already voided`);
@@ -375,8 +375,8 @@ export const voidRun = mutation({
 /** Batches planned ahead (not yet done), soonest first, each with any ingredient shortfall today. */
 export const planned = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    await requireMember(ctx, businessId);
     const rows = await ctx.db
       .query("plannedBatches")
       .withIndex("by_business_status", (q) => q.eq("businessId", businessId).eq("status", "planned"))
@@ -411,8 +411,8 @@ export const planBatch = mutation({
     dueOn: v.number(),
     notes: v.optional(v.string()),
   },
-  handler: async (ctx, { sessionToken, businessId, kind = "make", ...args }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, kind = "make", ...args }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     const product = inBusiness(await ctx.db.get(args.productId), businessId, "Product");
     if (!(args.qty > 0)) throw new ConvexError("Say how much to make");
     if (args.areaId) inBusiness(await ctx.db.get(args.areaId), businessId, "Area");
@@ -440,8 +440,8 @@ export const planBatch = mutation({
 
 export const cancelPlanned = mutation({
   args: { ...scoped, id: v.id("plannedBatches") },
-  handler: async (ctx, { sessionToken, businessId, id }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, id }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     const p = inBusiness(await ctx.db.get(id), businessId, "Planned batch");
     if (p.status !== "planned") throw new ConvexError("That planned batch has already been done or cancelled");
     await ctx.db.patch(id, { status: "cancelled" });

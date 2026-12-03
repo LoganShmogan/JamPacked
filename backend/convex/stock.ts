@@ -11,8 +11,8 @@ const DAY = 86_400_000;
 /** Stock on hand, first-expiring first, with where it is and whether it's going off. */
 export const onHand = query({
   args: { ...scoped, locationId: v.optional(v.id("locations")) },
-  handler: async (ctx, { sessionToken, businessId, locationId }) => {
-    const { business } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, locationId }) => {
+    const { business } = await requireMember(ctx, businessId);
     const lots = (await lotsOnHand(ctx, businessId)).filter((l) => !locationId || l.locationId === locationId);
     const locations = new Map(
       (await ctx.db.query("locations").withIndex("by_business", (q) => q.eq("businessId", businessId)).collect()).map(
@@ -35,8 +35,8 @@ export const onHand = query({
 
 export const lot = query({
   args: { ...scoped, id: v.id("stockLots") },
-  handler: async (ctx, { sessionToken, businessId, id }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id }) => {
+    await requireMember(ctx, businessId);
     const lot = await ctx.db.get(id);
     if (!lot || lot.businessId !== businessId) return null;
     const movements = await ctx.db.query("stockMovements").withIndex("by_lot", (q) => q.eq("lotId", id)).order("desc").collect();
@@ -62,8 +62,8 @@ export const move = mutation({
     reason: v.optional(v.string()),
     customer: v.optional(v.string()),
   },
-  handler: async (ctx, { sessionToken, businessId, lotId, type, qty, ...args }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, lotId, type, qty, ...args }) => {
+    const { user } = await requireMember(ctx, businessId);
     const lot = await loadLot(ctx, businessId, lotId);
     const reason = args.reason?.trim() || undefined;
     const customer = args.customer?.trim() || undefined;
@@ -95,8 +95,8 @@ export const move = mutation({
 
 export const transfer = mutation({
   args: { ...scoped, lotId: v.id("stockLots"), locationId: v.id("locations") },
-  handler: async (ctx, { sessionToken, businessId, lotId, locationId }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, lotId, locationId }) => {
+    const { user } = await requireMember(ctx, businessId);
     const lot = await loadLot(ctx, businessId, lotId);
     const to = inBusiness(await ctx.db.get(locationId), businessId, "Location");
     await recordMovement(ctx, user, lot, { type: "transfer", qty: 0, toLocationId: locationId }, { locationId });
@@ -113,8 +113,8 @@ export const transfer = mutation({
 /** HOLD: quarantine stock (suspect, recalled, damaged) so nobody uses or sells it. */
 export const hold = mutation({
   args: { ...scoped, lotId: v.id("stockLots"), reason: v.string() },
-  handler: async (ctx, { sessionToken, businessId, lotId, reason }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, lotId, reason }) => {
+    const { user } = await requireMember(ctx, businessId);
     if (!reason.trim()) throw new ConvexError("Say why it is on hold");
     const lot = await loadLot(ctx, businessId, lotId);
     if (lot.status !== "available") throw new ConvexError(`${lot.productName} is not available to hold`);
@@ -131,8 +131,8 @@ export const hold = mutation({
 
 export const release = mutation({
   args: { ...scoped, lotId: v.id("stockLots"), reason: v.string() },
-  handler: async (ctx, { sessionToken, businessId, lotId, reason }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, lotId, reason }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     if (!reason.trim()) throw new ConvexError("Say why it is safe to release");
     const lot = await loadLot(ctx, businessId, lotId);
     if (lot.status !== "hold") throw new ConvexError(`${lot.productName} is not on hold`);
@@ -162,8 +162,8 @@ export const addLot = mutation({
     qty: v.number(),
     reason: v.string(),
   },
-  handler: async (ctx, { sessionToken, businessId, qty, reason, ...lot }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, qty, reason, ...lot }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     if (!lot.productName.trim()) throw new ConvexError("Product name is required");
     if (!(qty > 0)) throw new ConvexError("Quantity must be more than 0");
     if (!reason.trim()) throw new ConvexError("Say where this stock came from");
@@ -184,8 +184,8 @@ export const addLot = mutation({
 /** Products below their par level, with how much is on hand and how much to order. */
 export const lowStock = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    await requireMember(ctx, businessId);
     return await belowPar(ctx, businessId);
   },
 });
@@ -193,8 +193,8 @@ export const lowStock = query({
 /** On-hand stock close to (or past) its use-by / best-before, soonest first. */
 export const expiring = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    const { business } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    const { business } = await requireMember(ctx, businessId);
     const horizon = Date.now() + business.expiryWarningDays * DAY;
     return (await lotsOnHand(ctx, businessId))
       .map((l) => ({ ...l, expiresAt: expiryOf(l) }))
@@ -208,8 +208,8 @@ export const expiring = query({
  */
 export const recall = mutation({
   args: { ...scoped, lotIds: v.array(v.id("stockLots")), reason: v.string() },
-  handler: async (ctx, { sessionToken, businessId, lotIds, reason }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, lotIds, reason }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     if (!reason.trim()) throw new ConvexError("Say why the stock is being recalled");
     const lots: Doc<"stockLots">[] = [];
     for (const id of lotIds) lots.push(await loadLot(ctx, businessId, id));
@@ -246,8 +246,8 @@ export const recall = mutation({
 /** Everyone stock has been dispatched to, most recent first, so a customer is only typed once. */
 export const customers = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    await requireMember(ctx, businessId);
     const recent = await ctx.db
       .query("stockMovements")
       .withIndex("by_business_at", (q) => q.eq("businessId", businessId))

@@ -20,8 +20,8 @@ export const record = mutation({
     temperatureC: v.number(),
     correctiveAction: v.optional(v.string()),
   },
-  handler: async (ctx, { sessionToken, businessId, ...args }) => {
-    const { user, business } = await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, ...args }) => {
+    const { user, business } = await requireMember(ctx, businessId);
     const compliant = unitCompliant(business, args.unitType, args.temperatureC);
     if (!compliant && !args.correctiveAction?.trim()) {
       throw new ConvexError("Out of range. Record what you did about it (corrective action)");
@@ -69,8 +69,8 @@ export const record = mutation({
 
 export const list = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    await requireMember(ctx, businessId);
     return await ctx.db
       .query("temperatureLogs")
       .withIndex("by_business_checkedAt", (q) => q.eq("businessId", businessId))
@@ -82,8 +82,8 @@ export const list = query({
 /** Distinct units used before, so staff can pick rather than type. */
 export const units = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    await requireMember(ctx, businessId);
     const logs = await ctx.db
       .query("temperatureLogs")
       .withIndex("by_business_checkedAt", (q) => q.eq("businessId", businessId))

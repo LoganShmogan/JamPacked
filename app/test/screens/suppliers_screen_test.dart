@@ -123,7 +123,6 @@ void main() {
           'approvalNotes': null,
           'approved': false,
           'businessId': 'b1',
-          'sessionToken': 'tok',
         });
         expect(popped, ['new-id']);
         expect(find.text('Supplier saved'), findsOneWidget);
@@ -177,7 +176,6 @@ void main() {
           'entityType': 'supplier',
           'entityId': 's1',
           'businessId': 'b1',
-          'sessionToken': 'tok',
         });
         await tester.tap(find.text('Active'));
         await tester.pump();

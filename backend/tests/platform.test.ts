@@ -9,7 +9,7 @@ describe("platform:overview", () => {
     const t = setup();
     const { token } = await signIn(t, "admin");
     await expect(t.query(api.platform.overview, { sessionToken: token })).rejects.toThrow("Only JamPacked staff");
-    await expect(t.query(api.platform.overview, { sessionToken: "nope" })).rejects.toThrow("Not signed in");
+    await expect(t.query(api.platform.overview, {})).rejects.toThrow("Not signed in");
   });
 
   test("counts users, businesses, activity and sign-ups per week", async () => {
@@ -84,27 +84,16 @@ describe("platform:setPlatformAdmin", () => {
   });
 });
 
-describe("platform:createPlatformAdmin", () => {
-  test("creates a staff account with no business that can sign in and see the dashboard", async () => {
+describe("platform staff accounts", () => {
+  test("sign up through Clerk with no business, then setPlatformAdmin opens the dashboard", async () => {
     const t = setup();
     await signIn(t, "admin"); // a customer, so the dashboard has something to count
-    const res = await t.action(internal.platform.createPlatformAdmin, {
-      email: " Tim@Example.com ", name: " Tim ", password: "longenough1",
-    });
-    expect(res).toEqual({ created: true });
-    const { token } = await t.action(api.auth.login, { email: "tim@example.com", password: "longenough1" });
-    const o = await t.query(api.platform.overview, { sessionToken: token });
+    const tim = { tokenIdentifier: "clerk|tim", email: "Tim@Example.com", emailVerified: true, name: " Tim " };
+    await t.withIdentity(tim).mutation(api.auth.signIn, {});
+    await t.mutation(internal.platform.setPlatformAdmin, { email: "tim@example.com", platformAdmin: true });
+    const o = await t.query(api.platform.overview, { sessionToken: "clerk|tim" });
     expect(o.users.total).toBe(2);
-    expect(await t.query(api.businesses.mine, { sessionToken: token })).toEqual([]);
-    expect((await auditLog(t)).map((e) => e.action)).toContain("platform_admin_created");
-  });
-
-  test("leaves an existing account alone and rejects short passwords", async () => {
-    const t = setup();
-    const { userId } = await signIn(t, "admin", { email: "logan@example.com" });
-    expect(await t.action(internal.platform.createPlatformAdmin, { email: "logan@example.com", name: "L", password: "longenough1" })).toEqual({ created: false });
-    expect((await getDoc(t, userId))!.platformAdmin).toBeUndefined();
-    await expect(t.action(internal.platform.createPlatformAdmin, { email: "x@example.com", name: "X", password: "short" })).rejects.toThrow("at least 8");
+    expect(await t.query(api.businesses.mine, { sessionToken: "clerk|tim" })).toEqual([]);
   });
 });
 

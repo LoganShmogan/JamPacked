@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jampacked/services/auth_service.dart';
+import 'package:jampacked/services/clerk/clerk.dart';
 import 'package:jampacked/services/convex_client.dart';
 import 'package:jampacked/theme.dart';
 import 'package:provider/provider.dart';
@@ -68,6 +69,32 @@ class FakeConvex extends ConvexClient {
   }
 }
 
+/// Stand-in for Clerk: flip [signedIn] with [signInAs] / [signOut] to drive [AuthService].
+class FakeClerk extends Clerk {
+  FakeClerk({this.signedIn = false});
+  @override
+  bool signedIn;
+  int signOuts = 0;
+
+  void signInAs() {
+    signedIn = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<String?> token() async => signedIn ? 'jwt' : null;
+
+  @override
+  Future<void> signOut() async {
+    signOuts++;
+    signedIn = false;
+    notifyListeners();
+  }
+
+  @override
+  Widget signInView() => const Text('Clerk sign in');
+}
+
 /// The exception the real client throws for a ConvexError with [message].
 ConvexException fakeError(String message) => ConvexException(message);
 
@@ -92,8 +119,7 @@ AuthService signedIn(
   AppUser? user,
 }) {
   final b = businessWith(user?.role ?? role);
-  return AuthService(convex)
-    ..token = 'tok'
+  return AuthService(convex, FakeClerk(signedIn: true))
     ..user = user ?? userWith(role)
     ..businesses = [b]
     ..business = b

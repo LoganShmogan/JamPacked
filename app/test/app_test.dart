@@ -16,14 +16,27 @@ void main() {
     expect(convexUrl, 'http://127.0.0.1:3210');
   });
 
-  testWidgets('main() boots to the sign-in screen when no session is stored', (
+  test('the Clerk key defaults to the development instance', () {
+    expect(clerkPublishableKey, startsWith('pk_test_'));
+  });
+
+  testWidgets("main() offers a retry when sign-in can't start", (tester) async {
+    // Tests have no network, so Clerk can't load.
+    SharedPreferences.setMockInitialValues({});
+    await tester.runAsync(app.main);
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Can't reach JamPacked"), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('start() boots to the sign-in screen when Clerk is signed out', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    app.main();
+    app.start(FakeClerk());
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
-    expect(find.text('JamPacked'), findsOneWidget);
+    expect(find.text('Clerk sign in'), findsOneWidget);
   });
 
   group('auth gate', () {
@@ -35,7 +48,7 @@ void main() {
     );
 
     testWidgets('spinner while restoring', (tester) async {
-      final auth = AuthService(fakeWith());
+      final auth = AuthService(fakeWith(), FakeClerk(signedIn: true));
       await tester.pumpWidget(
         wrapProviders(auth.convex, auth, const app.JamPackedApp()),
       );
@@ -44,7 +57,10 @@ void main() {
     });
 
     testWidgets('login screen when signed out', (tester) async {
-      await pumpGate(tester, AuthService(fakeWith())..loading = false);
+      await pumpGate(
+        tester,
+        AuthService(fakeWith(), FakeClerk())..loading = false,
+      );
       expect(find.byType(LoginScreen), findsOneWidget);
     });
 
@@ -62,7 +78,7 @@ void main() {
     testWidgets('home shell when signed in, swapping back on sign-out', (
       tester,
     ) async {
-      final convex = fakeWith({'auth:logout': (_) => null});
+      final convex = fakeWith();
       final auth = signedIn(convex);
       await pumpGate(tester, auth);
       expect(find.byType(HomeShell), findsOneWidget);

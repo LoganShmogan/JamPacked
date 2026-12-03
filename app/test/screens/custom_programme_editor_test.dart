@@ -86,10 +86,7 @@ void main() {
     tester,
   ) async {
     final convex = await openEditor(tester);
-    expect(convex.callsTo('customProgrammes:get').single.args, {
-      'id': 'cp1',
-      'sessionToken': 'tok',
-    });
+    expect(convex.callsTo('customProgrammes:get').single.args, {'id': 'cp1'});
     expect(find.text('Seal intact'), findsOneWidget);
     expect(find.text('2 fields · Every day'), findsOneWidget);
     expect(find.text('1 questions · When needed'), findsOneWidget);

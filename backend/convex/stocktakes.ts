@@ -13,8 +13,8 @@ export const isLargeVariance = (expected: number, counted: number) => {
 
 export const list = query({
   args: scoped,
-  handler: async (ctx, { sessionToken, businessId }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId }) => {
+    await requireMember(ctx, businessId);
     const rows = await ctx.db
       .query("stocktakes")
       .withIndex("by_business_startedAt", (q) => q.eq("businessId", businessId))
@@ -31,8 +31,8 @@ export const list = query({
 
 export const get = query({
   args: { ...scoped, id: v.id("stocktakes") },
-  handler: async (ctx, { sessionToken, businessId, id }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id }) => {
+    await requireMember(ctx, businessId);
     const s = await ctx.db.get(id);
     return s?.businessId === businessId ? s : null;
   },
@@ -41,8 +41,8 @@ export const get = query({
 /** Snapshots what the system thinks is on hand (everywhere, or in one location) to count against. */
 export const start = mutation({
   args: { ...scoped, locationId: v.optional(v.id("locations")) },
-  handler: async (ctx, { sessionToken, businessId, locationId }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, locationId }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     const location = locationId ? inBusiness(await ctx.db.get(locationId), businessId, "Location") : null;
     const lots = (await lotsOnHand(ctx, businessId)).filter((l) => !locationId || l.locationId === locationId);
     if (lots.length === 0) throw new ConvexError("There is no stock on hand to count");
@@ -70,8 +70,8 @@ export const start = mutation({
 
 export const count = mutation({
   args: { ...scoped, id: v.id("stocktakes"), lotId: v.id("stockLots"), counted: v.number() },
-  handler: async (ctx, { sessionToken, businessId, id, lotId, counted }) => {
-    await requireMember(ctx, sessionToken, businessId);
+  handler: async (ctx, { businessId, id, lotId, counted }) => {
+    await requireMember(ctx, businessId);
     const s = inBusiness(await ctx.db.get(id), businessId, "Stocktake");
     if (s.status === "completed") throw new ConvexError("Completed stocktakes are locked");
     if (counted < 0) throw new ConvexError("Counts can't be negative");
@@ -86,8 +86,8 @@ export const count = mutation({
  */
 export const complete = mutation({
   args: { ...scoped, id: v.id("stocktakes") },
-  handler: async (ctx, { sessionToken, businessId, id }) => {
-    const { user } = await requireMember(ctx, sessionToken, businessId, ["admin", "manager"]);
+  handler: async (ctx, { businessId, id }) => {
+    const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     const s = inBusiness(await ctx.db.get(id), businessId, "Stocktake");
     if (s.status === "completed") return;
     const uncounted = s.lines.filter((l) => l.counted === null).length;

@@ -5,32 +5,29 @@ import { requireLicence } from "./licence";
 
 export type Role = Doc<"memberships">["role"];
 
-/** Args every business-scoped function takes. The app adds both to every call. */
-export const scoped = { sessionToken: v.string(), businessId: v.id("businesses") };
+/** Args every business-scoped function takes. Who is calling comes from the Clerk token, not args. */
+export const scoped = { businessId: v.id("businesses") };
 
-export async function getUser(
-  ctx: QueryCtx | MutationCtx,
-  sessionToken: string,
-): Promise<Doc<"users"> | null> {
-  const session = await ctx.db
-    .query("sessions")
-    .withIndex("by_token", (q) => q.eq("token", sessionToken))
+/** The signed-in user: Clerk proves who they are, the `users` row (linked by auth.signIn) holds the rest. */
+export async function getUser(ctx: QueryCtx | MutationCtx): Promise<Doc<"users"> | null> {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) return null;
+  const user = await ctx.db
+    .query("users")
+    .withIndex("by_tokenIdentifier", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
     .unique();
-  if (!session || session.expiresAt < Date.now()) return null;
-  const user = await ctx.db.get(session.userId);
-  if (!user || !user.active) return null;
-  return user;
+  return user?.active ? user : null;
 }
 
-export async function requireUser(ctx: QueryCtx | MutationCtx, sessionToken: string) {
-  const user = await getUser(ctx, sessionToken);
+export async function requireUser(ctx: QueryCtx | MutationCtx) {
+  const user = await getUser(ctx);
   if (!user) throw new ConvexError("Not signed in or session expired");
   return user;
 }
 
 /** The owner dashboard: only JamPacked's own staff (users with `platformAdmin`), never customers. */
-export async function requirePlatformAdmin(ctx: QueryCtx | MutationCtx, sessionToken: string) {
-  const user = await requireUser(ctx, sessionToken);
+export async function requirePlatformAdmin(ctx: QueryCtx | MutationCtx) {
+  const user = await requireUser(ctx);
   if (!user.platformAdmin) throw new ConvexError("Only JamPacked staff can see this");
   return user;
 }
@@ -50,12 +47,11 @@ export async function membership(ctx: QueryCtx | MutationCtx, userId: Id<"users"
  */
 export async function requireMember(
   ctx: QueryCtx | MutationCtx,
-  sessionToken: string,
   businessId: Id<"businesses">,
   roles?: Role[],
   { unlicensedOk = false } = {},
 ) {
-  const user = await requireUser(ctx, sessionToken);
+  const user = await requireUser(ctx);
   const business = await ctx.db.get(businessId);
   const m = await membership(ctx, user._id, businessId);
   if (!business || !m || !m.active) throw new ConvexError("You don't have access to this business");
