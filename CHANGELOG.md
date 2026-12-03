@@ -11,6 +11,8 @@ GitHub release notes ([DOCUMENTATION.md §17](docs/DOCUMENTATION.md#17-ci-versio
 
 ## Unreleased
 
+## 0.2.0 (2026-12-04)
+
 ### App (Android, iOS, web)
 - **A new way to sign in.** Accounts now use Clerk: creating one checks your email with a code, and a forgotten
   password can be reset. Everyone signs in again once: use **Sign up** with the same email as before and

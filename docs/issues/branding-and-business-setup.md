@@ -4,7 +4,7 @@
 
 ## Problem
 The product is **JamPacked**, at `jampacked.co.nz` (the app runs at `app.jampacked.co.nz`). It's sold by
-**Save Point Limited** (company number 9392145, NZBN 9429053325013), Logan's existing NZ company, trading as
+**Save Point Limited** (company number 9392145, NZBN 9429053325013, D-U-N-S 758849184), Logan's existing NZ company, trading as
 JamPacked. No new company is needed, but Stripe, Apple, Google and the legal documents need setting up in
 Save Point Limited's name.
 
@@ -36,4 +36,5 @@ the legal documents and the store listings.
   App Store will be Save Point Limited). Google Play shows the developer name, which can be "JamPacked".
 - Stripe: one Save Point Limited account can hold JamPacked as a separate account/business profile, so
   JamPacked's statement descriptor, branding and payouts stay apart from Save Point's client work.
-- Apple developer accounts for a company need a D-U-N-S number, which can take a while to get. Start early.
+- D-U-N-S number: 758849184 (received Dec 2026). Apple and Google both use it for organisation enrolment; a new
+  number can take a few business days to show in Apple's lookup.
