@@ -11,6 +11,8 @@ GitHub release notes ([DOCUMENTATION.md §17](docs/DOCUMENTATION.md#17-ci-versio
 
 ## Unreleased
 
+## 0.3.0 (2026-12-16)
+
 ### App (Android, iOS, web)
 - **Delete my account**, at the bottom of More. Your name, email and sign-in are removed; records you made stay
   with your business for seven years, shown as made by "Deleted user". A business's only admin needs to make
