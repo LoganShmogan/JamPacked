@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.2.0+3
+version: 0.3.0+4
 
 environment:
   sdk: ^3.13.2
@@ -42,6 +42,9 @@ dependencies:
   share_plus: ^13.3.1
   clerk_flutter: ^0.0.18-beta
   web: ^1.1.2
+  flutter_secure_storage: ^11.0.0
+  url_launcher: ^6.3.3
+  clerk_auth: 0.0.18-beta
 
 dev_dependencies:
   flutter_test:
@@ -55,6 +58,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   share_plus_platform_interface: ^7.2.0
   flutter_launcher_icons: ^0.14.4
+  url_launcher_platform_interface: ^2.3.2
+  plugin_platform_interface: ^2.1.8
 
 # App icons for Android, iOS and web, from the JamPacked logo: dart run flutter_launcher_icons
 flutter_launcher_icons:

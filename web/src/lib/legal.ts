@@ -10,7 +10,7 @@ export const legalDocs = {
   privacy: {
     title: "Privacy Policy",
     href: "/legal/privacy/",
-    updated: "6 November 2026",
+    updated: "16 December 2026",
     summary: "What personal information JamPacked holds (including customers and suppliers you enter, and how long tasks take), why, who it's shared with, how long it's kept and your rights.",
   },
   cookies: {

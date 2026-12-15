@@ -3,7 +3,6 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <application
         android:label="JamPacked"
-        android:usesCleartextTraffic="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

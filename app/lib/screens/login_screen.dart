@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config.dart';
 import '../services/auth_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -75,7 +76,16 @@ class _LoginScreenState extends State<LoginScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.muted, fontSize: 12),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => openUrl('$siteUrl/legal/'),
+                    child: const Text(
+                      'By signing up you agree to the Terms and Privacy Policy',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   const Text(
                     '© Save Point Limited',
                     textAlign: TextAlign.center,

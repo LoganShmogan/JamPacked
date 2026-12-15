@@ -43,4 +43,11 @@ void main() {
     expect((auth.clerk as FakeClerk).signOuts, 1);
     expect(find.text('Clerk sign in'), findsOneWidget);
   });
+
+  testWidgets('links to the terms and privacy policy', (tester) async {
+    final links = fakeUrlLauncher();
+    await pumpLogin(tester);
+    await tapOn(tester, find.textContaining('Terms and Privacy Policy'));
+    expect(links.opened, ['https://jampacked.co.nz/legal/']);
+  });
 }

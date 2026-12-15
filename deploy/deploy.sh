@@ -5,11 +5,8 @@
 # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Setup: docs/DOCUMENTATION.md §14.
 set -euo pipefail
 : "${CONVEX_DEPLOY_KEY:?}" "${CLOUDFLARE_API_TOKEN:?}" "${CLOUDFLARE_ACCOUNT_ID:?}"
-URL=https://adjoining-alligator-324.ap-southeast-2.convex.cloud   # production, Sydney
-# Clerk production publishable key (pk_live_, public). Must match CLERK_JWT_ISSUER_DOMAIN on production Convex.
-CLERK_KEY=pk_live_Y2xlcmsuamFtcGFja2VkLmNvLm56JA
-: "${CLERK_KEY:?Set CLERK_KEY in deploy.sh to the Clerk production key first (docs/issues/clerk-authentication.md)}"
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+source "$ROOT/deploy/production.env"   # URL, CLERK_KEY
 VERSION=$(sed -n 's/^version: //p' "$ROOT/app/pubspec.yaml")   # e.g. 0.1.0+2 (scripts/prepare-release.sh)
 WRANGLER="npx --yes wrangler@4.168.0"
 

@@ -86,9 +86,11 @@ export default function Privacy() {
           heading: "Your rights",
           body: [
             <p key="a">
-              You can ask to see or correct the personal information we hold about you, or ask us to close your account. Email{" "}
-              <a href={`mailto:${site.supportEmail}`} className="underline">{site.supportEmail}</a>. Where records must be kept, we may keep your name on them
-              but remove your access. If you&apos;re not happy with our response, you can complain to the Office of the Privacy
+              You can ask to see or correct the personal information we hold about you by emailing{" "}
+              <a href={`mailto:${site.supportEmail}`} className="underline">{site.supportEmail}</a>. You can{" "}
+              <Link href="/delete-account/" className="underline">delete your account</Link> yourself in the app (More, Delete my account):
+              your name, email and sign-in are removed straight away. Records your business must keep stay with it for seven years,
+              shown as made by &quot;Deleted user&quot;, though their change history may still show the name you used. If you&apos;re not happy with our response, you can complain to the Office of the Privacy
               Commissioner (<a href="https://www.privacy.org.nz" className="underline">privacy.org.nz</a>).
             </p>,
           ],

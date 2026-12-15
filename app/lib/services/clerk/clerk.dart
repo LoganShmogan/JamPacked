@@ -17,6 +17,9 @@ abstract class Clerk extends ChangeNotifier {
 
   Future<void> signOut();
 
+  /// Deletes the Clerk account (signing out with it). The JamPacked side goes first: [AuthService.deleteAccount].
+  Future<void> deleteAccount();
+
   /// Sign in / sign up: clerk_flutter's own panel on phones, a button to Clerk's hosted page on web.
   Widget signInView();
 

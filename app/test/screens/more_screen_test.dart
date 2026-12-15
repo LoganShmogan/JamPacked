@@ -7,6 +7,7 @@ import 'package:jampacked/screens/expiring_screen.dart';
 import 'package:jampacked/screens/export_screen.dart';
 import 'package:jampacked/screens/login_screen.dart';
 import 'package:jampacked/screens/more_screen.dart';
+import 'package:jampacked/services/auth_service.dart';
 import 'package:jampacked/screens/products_screen.dart';
 import 'package:jampacked/screens/suppliers_screen.dart';
 import 'package:jampacked/screens/temperature_screen.dart';
@@ -131,5 +132,60 @@ void main() {
     expect(auth.user, isNull);
     expect((auth.clerk as FakeClerk).signOuts, 1);
     expect(find.byType(LoginScreen), findsOneWidget);
+  });
+
+  testWidgets('opens the legal documents on the website', (tester) async {
+    final links = fakeUrlLauncher();
+    await pumpScreen(tester, const MoreScreen(), convex: fakeWith());
+    expect(find.textContaining('Open Food Facts'), findsOneWidget);
+    await tapOn(tester, find.text('Privacy policy and terms'));
+    expect(links.opened, ['https://jampacked.co.nz/legal/']);
+  });
+
+  group('delete my account', () {
+    Future<(FakeConvex, AuthService)> open(
+      WidgetTester tester, [
+      Handler? delete,
+    ]) async {
+      SharedPreferences.setMockInitialValues({});
+      final convex = fakeWith({'auth:deleteAccount': delete ?? (_) => null});
+      final auth = signedIn(convex);
+      await pumpScreen(
+        tester,
+        const JamPackedApp(),
+        convex: convex,
+        auth: auth,
+        size: const Size(400, 1600),
+      );
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      await tapOn(tester, find.text('Delete my account'));
+      expect(find.textContaining('Deleted user'), findsOneWidget);
+      return (convex, auth);
+    }
+
+    testWidgets('asks first, and cancel keeps the account', (tester) async {
+      final (convex, _) = await open(tester);
+      await tapOn(tester, find.text('Cancel'));
+      expect(convex.callsTo('auth:deleteAccount'), isEmpty);
+    });
+
+    testWidgets('deletes and returns to the sign-in screen', (tester) async {
+      final (convex, auth) = await open(tester);
+      await tapOn(tester, find.text('Delete account'));
+      expect(convex.callsTo('auth:deleteAccount'), hasLength(1));
+      expect((auth.clerk as FakeClerk).deletes, 1);
+      expect(find.byType(LoginScreen), findsOneWidget);
+    });
+
+    testWidgets("says why when it can't (last admin)", (tester) async {
+      final (_, auth) = await open(
+        tester,
+        fails('Make someone else an admin of Kai Cafe first, or archive it'),
+      );
+      await tapOn(tester, find.text('Delete account'));
+      expect(find.textContaining('Make someone else an admin'), findsOneWidget);
+      expect((auth.clerk as FakeClerk).deletes, 0);
+    });
   });
 }
