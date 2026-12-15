@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +13,12 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // A release build made without deploy/ settings would ship pointing at localhost with the Clerk test key.
+  // coverage:ignore-start
+  if (kReleaseMode && !const bool.hasEnvironment('CONVEX_URL')) {
+    throw StateError('Release build without CONVEX_URL: build with deploy/');
+  }
+  // coverage:ignore-end
   final Clerk clerk;
   try {
     clerk = await Clerk.load(clerkPublishableKey);
