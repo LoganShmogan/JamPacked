@@ -194,6 +194,15 @@ class AuthService extends ChangeNotifier {
     await loadBusinesses();
   }
 
+  /// "Delete my account": JamPacked wipes the person (it refuses if they're a business's last admin),
+  /// then Clerk deletes the sign-in. Their business's records stay (7-year retention), as "Deleted user".
+  Future<void> deleteAccount() async {
+    await convex.mutation('auth:deleteAccount');
+    (await SharedPreferences.getInstance()).remove(_businessKey);
+    await clerk.deleteAccount();
+    _clear();
+  }
+
   Future<void> logout() async {
     (await SharedPreferences.getInstance()).remove(_businessKey);
     await clerk.signOut();

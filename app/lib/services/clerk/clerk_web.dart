@@ -49,6 +49,12 @@ class _WebClerk extends Clerk {
   Future<void> signOut() => _js.signOut().toDart;
 
   @override
+  Future<void> deleteAccount() async {
+    await _js.user?.delete().toDart;
+    await signOut();
+  }
+
+  @override
   Widget signInView() => FilledButton(
     onPressed: () => _js.redirectToSignIn(),
     child: const Text('Sign in or create an account'),
@@ -60,11 +66,15 @@ external _ClerkJs? get _clerk;
 
 extension type _ClerkJs._(JSObject _) implements JSObject {
   external JSPromise<JSAny?> load();
-  external JSObject? get user;
+  external _User? get user;
   external _Session? get session;
   external JSPromise<JSAny?> signOut();
   external void redirectToSignIn();
   external JSFunction addListener(JSFunction listener);
+}
+
+extension type _User._(JSObject _) implements JSObject {
+  external JSPromise<JSAny?> delete();
 }
 
 extension type _Session._(JSObject _) implements JSObject {

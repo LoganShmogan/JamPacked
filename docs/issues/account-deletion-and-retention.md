@@ -1,6 +1,6 @@
 # Account deletion vs 7-year retention
 
-**Priority:** High · **Status:** Open
+**Priority:** High · **Status:** Done (16 Dec 2026): suggested rules adopted, see DOCUMENTATION.md §10
 
 ## Problem
 Apple and Google both require apps that let people create accounts to also let them delete their account
@@ -19,9 +19,9 @@ legal requirement to keep food safety records.
 - [ ] Decide what happens when the last admin of a business deletes their account (block it, or require
   handing the business to another admin first)
 - [ ] Decide what deleting / closing a whole business means (archive and keep records for 7 years, then purge?)
-- [ ] Add a "Delete my account" screen in the app (and a web link Google Play can point to)
-- [ ] Update `retention.test.ts` to allow exactly this deletion path and nothing else
-- [ ] Explain it in the privacy policy and DOCUMENTATION.md §10
+- [x] Add a "Delete my account" screen in the app (and a web link Google Play can point to)
+- [x] Update `retention.test.ts` to allow exactly this deletion path and nothing else
+- [x] Explain it in the privacy policy and DOCUMENTATION.md §10
 
 ## Notes
 - Keeping records you're legally required to keep is generally allowed under privacy law and the store

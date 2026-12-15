@@ -4,7 +4,9 @@ import 'package:jampacked/services/auth_service.dart';
 import 'package:jampacked/services/clerk/clerk.dart';
 import 'package:jampacked/services/convex_client.dart';
 import 'package:jampacked/theme.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 typedef Handler = Object? Function(Map<String, dynamic> args);
 
@@ -75,6 +77,7 @@ class FakeClerk extends Clerk {
   @override
   bool signedIn;
   int signOuts = 0;
+  int deletes = 0;
 
   void signInAs() {
     signedIn = true;
@@ -92,7 +95,36 @@ class FakeClerk extends Clerk {
   }
 
   @override
+  Future<void> deleteAccount() async {
+    deletes++;
+    signedIn = false;
+    notifyListeners();
+  }
+
+  @override
   Widget signInView() => const Text('Clerk sign in');
+}
+
+/// Records the links the app opens, instead of opening a browser.
+class FakeUrlLauncher extends Fake
+    with MockPlatformInterfaceMixin
+    implements UrlLauncherPlatform {
+  final opened = <String>[];
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    opened.add(url);
+    return true;
+  }
+}
+
+/// Swaps in a [FakeUrlLauncher] for this test.
+FakeUrlLauncher fakeUrlLauncher() {
+  final real = UrlLauncherPlatform.instance;
+  final fake = FakeUrlLauncher();
+  UrlLauncherPlatform.instance = fake;
+  addTearDown(() => UrlLauncherPlatform.instance = real);
+  return fake;
 }
 
 /// The exception the real client throws for a ConvexError with [message].

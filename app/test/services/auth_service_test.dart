@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jampacked/services/auth_service.dart';
+import 'package:jampacked/services/convex_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fixtures.dart' as fixtures;
@@ -233,6 +234,44 @@ void main() {
         expect(await storedBusiness(), isNull);
         expect(auth.businesses, hasLength(2)); // reloaded, but nothing picked
         expect(notified, 3);
+      },
+    );
+  });
+
+  group('deleteAccount', () {
+    test(
+      "deletes the JamPacked account, then Clerk's, and signs out",
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'business_today': 'b1|${today()}',
+        });
+        final convex = FakeConvex({'auth:deleteAccount': (_) => null});
+        final auth = signedIn(convex);
+        await auth.deleteAccount();
+        expect(convex.callsTo('auth:deleteAccount'), hasLength(1));
+        expect((auth.clerk as FakeClerk).deletes, 1);
+        expect(auth.user, isNull);
+        expect(await storedBusiness(), isNull);
+      },
+    );
+
+    test(
+      "keeps the Clerk account when JamPacked refuses (last admin)",
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final auth = signedIn(
+          FakeConvex({
+            'auth:deleteAccount': fails(
+              'Make someone else an admin of Kai Cafe first, or archive it',
+            ),
+          }),
+        );
+        await expectLater(
+          auth.deleteAccount(),
+          throwsA(isA<ConvexException>()),
+        );
+        expect((auth.clerk as FakeClerk).deletes, 0);
+        expect(auth.user, isNotNull);
       },
     );
   });

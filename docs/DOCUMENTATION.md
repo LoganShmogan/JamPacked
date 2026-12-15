@@ -620,6 +620,11 @@ npx convex run platform:setPlatformAdmin '{"email":"you@example.com","platformAd
   - stock changes are **append-only movements**; completed audits and stocktakes are locked;
   - the only `db.delete` in the backend is the session on sign-out. A test (`tests/retention.test.ts`)
     scans the backend source and fails if any other delete or replace appears.
+- **Deleting an account** (More → Delete my account, `auth:deleteAccount`; the web page Google Play links to is
+  `/delete-account/`) patches, never deletes: the user's name becomes "Deleted user", the email is wiped, the
+  Clerk link and every membership end, then the app deletes the Clerk account. Records keep pointing at the
+  user, so they show "Deleted user"; audit entries keep the name they were written with. A business's last
+  admin is refused until another admin is appointed or the business is archived.
 - Detail screens show **"Kept until"** (7 years after the record was made).
 - **Export** (More → Export records, admin): pages through every table with a `businessId` (a test checks
   none is missed) and saves one JSON file with the business, retention period and all rows, via the share
@@ -929,6 +934,20 @@ Close the terminal afterwards: with `CONVEX_DEPLOY_KEY` set, `npx convex` comman
    `jampacked-site`, `app.jampacked.co.nz` on `jampacked-app`.
 5. **www redirect:** Rules → Redirect Rules → hostname equals `www.jampacked.co.nz` → dynamic
    `concat("https://jampacked.co.nz", http.request.uri.path)`, 301, keep the query string.
+
+**Android (Google Play):** `./deploy/build-android.sh` builds `app/build/app/outputs/bundle/release/app-release.aab`
+against production (settings in `deploy/production.env`, shared with `deploy.sh`). It needs
+`app/android/key.properties` (git-ignored), which points at the upload keystore:
+```
+storeFile=/home/loganyoung/Documents/JamPacked/Signing/jampacked-upload.jks
+storePassword=…
+keyAlias=upload
+keyPassword=…
+```
+Keep the keystore and its password backed up outside this machine. Play App Signing holds the real app
+signing key; if the upload key is lost, Play Console can reset it. Without key.properties a release build is
+unsigned (never debug-signed), and a release build without `--dart-define=CONVEX_URL` refuses to start.
+Raise the build number (after the `+` in `app/pubspec.yaml`) for every upload; `scripts/prepare-release.sh` does.
 
 **Environment variables** go on the deployment, not in the repo: `npx convex env set NAME value` (add
 `--prod` for production). Which ones: `backend/.env.example`.

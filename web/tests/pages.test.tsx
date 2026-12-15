@@ -8,6 +8,7 @@ import AdminLayout, { metadata as adminMetadata } from "@/app/admin/layout";
 import Programmes from "@/app/programmes/page";
 import Programme, { generateMetadata, generateStaticParams } from "@/app/programmes/[slug]/page";
 import Contact from "@/app/contact/page";
+import DeleteAccount from "@/app/delete-account/page";
 import Features from "@/app/features/page";
 import Faq from "@/app/faq/page";
 import Terms from "@/app/legal/terms/page";
@@ -163,6 +164,15 @@ test("contact page: email by topic, and who runs JamPacked", () => {
   expect(screen.getByText(/Save Point Limited \(NZBN 9429053325013\)/)).toBeInTheDocument();
 });
 
+test("delete account page: in the app, by email, and what is kept", () => {
+  render(<DeleteAccount />);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Delete your JamPacked account");
+  expect(screen.getByText(/Delete my account/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: site.supportEmail })).toHaveAttribute("href", `mailto:${site.supportEmail}?subject=Delete%20my%20JamPacked%20account`);
+  expect(screen.getByText(/seven years/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/legal/privacy/");
+});
+
 describe("legal pages", () => {
   test("the Legal page links to every document with its current date", () => {
     const { container } = render(<Legal />);
@@ -178,7 +188,7 @@ describe("legal pages", () => {
 
   test.each([
     [Terms, "Terms of Service", "Liability", "6 November 2026"],
-    [Privacy, "Privacy Policy", "Your rights", "6 November 2026"],
+    [Privacy, "Privacy Policy", "Your rights", "16 December 2026"],
     [Cookies, "Cookies & data policy", "This website", "31 October 2026"],
   ])("%#: dated, numbered, naming the provider and linking back to Legal", (Page, title, section, date) => {
     render(<Page />);
@@ -264,7 +274,7 @@ test("the sitemap lists every public page", () => {
   const entries = sitemap();
   expect(entries.map((e) => e.url.replace(site.url, ""))).toEqual([
     "/", "/store/", "/features/", "/programmes/", "/programmes/np1/", "/programmes/np2/", "/programmes/np3/",
-    "/programmes/custom/", "/help/", "/faq/", "/contact/", "/legal/", "/legal/terms/", "/legal/privacy/", "/legal/cookies/",
+    "/programmes/custom/", "/help/", "/faq/", "/contact/", "/delete-account/", "/legal/", "/legal/terms/", "/legal/privacy/", "/legal/cookies/",
   ]);
   expect(entries[0]).toEqual({ url: "https://jampacked.co.nz/", changeFrequency: "monthly", priority: 1 });
   expect(entries.at(-1)).toMatchObject({ changeFrequency: "yearly", priority: 0.3 });

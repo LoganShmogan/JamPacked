@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/auth_service.dart';
 import '../services/convex_client.dart';
@@ -63,6 +64,10 @@ extension AppContext on BuildContext {
     }
   }
 }
+
+/// Opens a web page (the legal documents, help) in the browser.
+void openUrl(String url) =>
+    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).ignore();
 
 final _dt = DateFormat('d MMM yyyy, h:mm a');
 final _d = DateFormat('d MMM yyyy');

@@ -116,7 +116,9 @@ class _GoodsInFormScreenState extends State<GoodsInFormScreen> {
       context.toast('Looking up barcode…');
       final off = await context.a('products:lookupBarcode', {'barcode': code});
       if (off != null && (off['name'] as String).isNotEmpty) {
-        if (mounted) context.toast('Found: ${off['name']}');
+        if (mounted) {
+          context.toast('Found: ${off['name']} (from Open Food Facts)');
+        }
         return {
           ...base,
           'productName': [

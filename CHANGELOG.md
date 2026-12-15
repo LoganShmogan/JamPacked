@@ -11,6 +11,22 @@ GitHub release notes ([DOCUMENTATION.md §17](docs/DOCUMENTATION.md#17-ci-versio
 
 ## Unreleased
 
+### App (Android, iOS, web)
+- **Delete my account**, at the bottom of More. Your name, email and sign-in are removed; records you made stay
+  with your business for seven years, shown as made by "Deleted user". A business's only admin needs to make
+  someone else admin (or archive the business) first.
+- Links to the Terms and Privacy Policy on the sign-in screen and in More, and credit to Open Food Facts for
+  barcode lookups.
+- Phones keep your sign-in in the phone's secure storage.
+
+### Website
+- New page, jampacked.co.nz/delete-account, explaining how to delete your account. The Privacy Policy says the same.
+
+### Behind the scenes
+- Android release builds are signed with JamPacked's own upload key, never allow plain HTTP, and refuse to
+  start without production settings (`deploy/build-android.sh`).
+- Security updates to backend and website packages; CI actions pinned to exact versions.
+
 ## 0.2.0 (2026-12-04)
 
 ### App (Android, iOS, web)

@@ -79,3 +79,46 @@ describe("auth:me", () => {
     expect(Object.keys(me!).sort()).toEqual(["_id", "email", "name"]);
   });
 });
+
+describe("auth:deleteAccount", () => {
+  test("wipes the person and ends their memberships, keeping the business's records", async () => {
+    const t = setup();
+    const admin = await signIn(t, "admin");
+    const staff = await signIn(t, "staff", { platformAdmin: true });
+    await t.mutation(api.auth.deleteAccount, { sessionToken: staff.token });
+    const gone = (await getDoc(t, staff.userId))!;
+    expect(gone).toMatchObject({ name: "Deleted user", email: `deleted-${staff.userId}`, active: false });
+    expect(gone).not.toHaveProperty("tokenIdentifier");
+    expect(gone).not.toHaveProperty("platformAdmin");
+    const m = await t.run((ctx) => ctx.db.query("memberships").withIndex("by_user", (q) => q.eq("userId", staff.userId)).collect());
+    expect(m).toMatchObject([{ active: false }]);
+    expect((await auditLog(t)).map((l) => l.summary)).toContain("Staff 1 deleted their account");
+    await expect(t.query(api.businesses.mine, { sessionToken: staff.token })).rejects.toThrow("Not signed in");
+    // Signing in again with the same email makes a new, empty account.
+    const again = await signInAs(t, { tokenIdentifier: "clerk|new", email: "staff1@example.com", emailVerified: true });
+    expect(again._id).not.toBe(staff.userId);
+    expect(await t.query(api.businesses.mine, { sessionToken: admin.token })).toHaveLength(1);
+  });
+
+  test("a business's last admin must hand it on or archive it first", async () => {
+    const t = setup();
+    const admin = await signIn(t, "admin");
+    await expect(t.mutation(api.auth.deleteAccount, { sessionToken: admin.token })).rejects.toThrow("Make someone else an admin of Kai Cafe first");
+    await t.run((ctx) => ctx.db.patch(admin.businessId, { archived: true }));
+    await t.mutation(api.auth.deleteAccount, { sessionToken: admin.token });
+    expect((await getDoc(t, admin.userId))!.active).toBe(false);
+  });
+
+  test("another active admin is enough", async () => {
+    const t = setup();
+    const admin = await signIn(t, "admin");
+    const other = await signIn(t, "admin");
+    await t.run((ctx) => ctx.db.insert("memberships", { userId: other.userId, businessId: admin.businessId, role: "admin", active: false, createdAt: 0 }));
+    await t.mutation(api.auth.deleteAccount, { sessionToken: admin.token });
+    expect((await getDoc(t, admin.userId))!.name).toBe("Deleted user");
+  });
+
+  test("needs a sign-in", async () => {
+    await expect(setup().mutation(api.auth.deleteAccount, {})).rejects.toThrow("Not signed in");
+  });
+});

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config.dart';
 import '../services/auth_service.dart';
 import '../theme.dart';
 import '../widgets/business_form.dart';
@@ -233,11 +234,28 @@ class MoreScreen extends StatelessWidget {
                 ],
                 const SectionTitle('Support'),
                 Card(
-                  child: tile(
-                    Icons.help_outline,
-                    'Help & support',
-                    'How to do things in JamPacked, and how to reach us',
-                    const HelpScreen(),
+                  child: Column(
+                    children: [
+                      tile(
+                        Icons.help_outline,
+                        'Help & support',
+                        'How to do things in JamPacked, and how to reach us',
+                        const HelpScreen(),
+                      ),
+                      const Divider(),
+                      ListTile(
+                        leading: const Icon(Icons.gavel, color: AppColors.jam),
+                        title: const Text(
+                          'Privacy policy and terms',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: const Text(
+                          'Barcode data from Open Food Facts (ODbL)',
+                        ),
+                        trailing: const Icon(Icons.open_in_new),
+                        onTap: () => openUrl('$siteUrl/legal/'),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -246,11 +264,46 @@ class MoreScreen extends StatelessWidget {
                   icon: const Icon(Icons.logout),
                   label: const Text('Sign out'),
                 ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => _deleteAccount(context),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.bad),
+                  child: const Text('Delete my account'),
+                ),
               ],
             ),
           ),
         ],
       ),
     );
+  }
+}
+
+Future<void> _deleteAccount(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Delete your account?'),
+      content: const Text(
+        'This removes your name, email and sign-in, and takes you out of every business. '
+        "It can't be undone.\n\n"
+        'Food safety records you made stay with your business for $retentionYears years, '
+        'as the law requires, shown as made by "Deleted user".',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(c, true),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.bad),
+          child: const Text('Delete account'),
+        ),
+      ],
+    ),
+  );
+  if (ok == true && context.mounted) {
+    await context.run(context.auth.deleteAccount);
   }
 }

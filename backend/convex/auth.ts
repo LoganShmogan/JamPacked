@@ -2,7 +2,7 @@ import { ConvexError } from "convex/values";
 import { Doc } from "./_generated/dataModel";
 import { MutationCtx, mutation, query } from "./_generated/server";
 import { logAudit } from "./lib/audit";
-import { getUser } from "./lib/session";
+import { getUser, requireUser } from "./lib/session";
 
 // Clerk does passwords, resets and rate limiting; Convex keeps the `users` row and everything else.
 
@@ -88,5 +88,46 @@ export const me = query({
   handler: async (ctx) => {
     const user = await getUser(ctx);
     return user ? publicUser(user) : null;
+  },
+});
+
+/**
+ * "Delete my account" (store rule: accounts made in the app can be deleted in it). Food safety records are
+ * kept 7 years (lib/retention.ts), so this removes the person, not their work: name and email are wiped,
+ * the Clerk link and every membership end, and their records show "Deleted user". The app then deletes
+ * the Clerk account. A business's last admin must hand it on (or archive it) first, so it isn't orphaned.
+ */
+export const deleteAccount = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const memberships = (
+      await ctx.db.query("memberships").withIndex("by_user", (q) => q.eq("userId", user._id)).collect()
+    ).filter((m) => m.active);
+    for (const m of memberships.filter((m) => m.role === "admin")) {
+      const business = (await ctx.db.get(m.businessId))!;
+      if (business.archived) continue;
+      const admins = await ctx.db.query("memberships").withIndex("by_business", (q) => q.eq("businessId", m.businessId)).collect();
+      if (!admins.some((a) => a.role === "admin" && a.active && a.userId !== user._id)) {
+        throw new ConvexError(`Make someone else an admin of ${business.name} first, or archive it`);
+      }
+    }
+    for (const m of memberships) {
+      await ctx.db.patch(m._id, { active: false });
+      await logAudit(ctx, user, {
+        businessId: m.businessId,
+        action: "deleteAccount",
+        entityType: "membership",
+        entityId: user._id,
+        summary: `${user.name} deleted their account`,
+      });
+    }
+    await ctx.db.patch(user._id, {
+      name: "Deleted user",
+      email: `deleted-${user._id}`, // not an address, so no future sign-in can link to it
+      tokenIdentifier: undefined,
+      platformAdmin: undefined,
+      active: false,
+    });
   },
 });

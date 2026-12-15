@@ -6,6 +6,9 @@ const convexUrl = String.fromEnvironment(
   defaultValue: 'http://127.0.0.1:3210',
 );
 
+/// The website: legal documents, help and account deletion.
+const siteUrl = 'https://jampacked.co.nz';
+
 /// Clerk publishable key (public; it ships in the app). Defaults to the development instance, which
 /// the dev Convex deployment trusts. Production builds pass the pk_live_ key (deploy/deploy.sh).
 const clerkPublishableKey = String.fromEnvironment(
