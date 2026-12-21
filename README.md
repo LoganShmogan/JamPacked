@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://jampacked.co.nz"><img src="web/public/logo.jpg" alt="JamPacked" width="240"></a>
+  <a href="https://jampacked.co.nz"><img src="app/assets/brand/icon.png" alt="JamPacked" width="160"></a>
 </p>
 
 <h1 align="center">JamPacked</h1>

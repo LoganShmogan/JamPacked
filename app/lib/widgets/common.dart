@@ -320,7 +320,7 @@ class InfoRow extends StatelessWidget {
   );
 }
 
-/// The JamPacked jar logo, with rounded corners like an app icon.
+/// The JamPacked app icon: the jar on Deep Mulberry, with rounded corners.
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 48});
 
@@ -330,7 +330,7 @@ class AppLogo extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(size * 0.22),
     child: Image.asset(
-      'assets/logo.jpg',
+      'assets/brand/icon.png',
       width: size,
       height: size,
       semanticLabel: 'JamPacked',

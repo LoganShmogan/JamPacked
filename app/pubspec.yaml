@@ -61,18 +61,19 @@ dev_dependencies:
   url_launcher_platform_interface: ^2.3.2
   plugin_platform_interface: ^2.1.8
 
-# App icons for Android, iOS and web, from the JamPacked logo: dart run flutter_launcher_icons
+# App icons for Android, iOS and web, from Lily Corbett's jar logo: dart run flutter_launcher_icons
 flutter_launcher_icons:
-  image_path: assets/logo.jpg
+  image_path: assets/brand/icon.png
   android: true
-  adaptive_icon_background: "#FDE5CD"
-  adaptive_icon_foreground: assets/logo.jpg
+  adaptive_icon_background: "#4F0028"
+  adaptive_icon_foreground: assets/brand/icon-foreground.png
+  adaptive_icon_monochrome: assets/brand/icon-monochrome.png
   ios: true
   remove_alpha_ios: true
   web:
     generate: true
-    background_color: "#FDE5CD"
-    theme_color: "#C94A4E"
+    background_color: "#4F0028"
+    theme_color: "#4F0028"
 
 flutter:
 
@@ -82,8 +83,26 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/logo.jpg
+    - assets/brand/icon.png
     - assets/help/guides.json
+
+  # Brand fonts. Inter is OFL; Satoshi is Fontshare's FFL, which allows embedding in our own apps.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: Satoshi
+      fonts:
+        - asset: assets/fonts/Satoshi-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Satoshi-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

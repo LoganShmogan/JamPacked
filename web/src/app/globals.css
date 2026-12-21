@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
-/* Colours from the JamPacked brand files. An off-white page with burgundy text; the pink is an accent. Always light. */
+/* Colours from Lily Corbett's JamPacked brand guidelines (December 2026). White pages, Deep Mulberry
+   for text, headings and buttons, the pinks as accents. Mulberry blocks (header, hero, footer) carry the
+   full-colour logo. Always light. */
 :root {
   color-scheme: light;
-  --bg: #fffaf8;
-  --surface: #ffffff;
-  --cream: #fdf0f1;
-  --ink: #3a0a1f;
-  --muted: #7a5562;
-  --border: #efe3dc;
-  --jam: #972f56;
-  --jam-dark: #540026;
-  --mustard: #bf9100;
+  --bg: #ffffff;          /* Pure White */
+  --surface: #fbf6f8;     /* a whisper of mulberry, for alternate sections */
+  --cream: #ffe8f0;       /* a tint of Blush Coral */
+  --ink: #2a0015;
+  --muted: #6e5a63;
+  --border: #efe3e8;
+  --jam: #9e004f;         /* Raspberry Wine: eyebrows and links */
+  --jam-dark: #4f0028;    /* Deep Mulberry: headings, buttons, dark blocks */
+  --magenta: #db0078;     /* Hot Magenta: accents */
+  --rose: #ff76a4;        /* Blush Coral: accents on mulberry */
   --on-jam: #ffffff;
-  --burgundy: #540026;
-  --peach: #f9dbbd;
-  --rose: #fba1a8;
 }
 
 @theme inline {
@@ -27,12 +27,13 @@
   --color-border: var(--border);
   --color-jam: var(--jam);
   --color-jam-dark: var(--jam-dark);
-  --color-mustard: var(--mustard);
-  --color-on-jam: var(--on-jam);
-  --color-burgundy: var(--burgundy);
-  --color-peach: var(--peach);
+  --color-magenta: var(--magenta);
   --color-rose: var(--rose);
-  --font-sans: var(--font-figtree);
+  --color-on-jam: var(--on-jam);
+  --color-burgundy: var(--jam-dark);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-satoshi);
+  --font-serif: var(--font-literata);
 }
 
 body {
@@ -40,38 +41,40 @@ body {
   color: var(--ink);
 }
 
-/* Jars, from the logo, in softer colours so they sit quietly on white. */
+/* Type from the brand guide: Satoshi for headings, Literata for reading, Inter for anything scanned or tapped. */
+h1, h2, h3 {
+  font-family: var(--font-display);
+  color: var(--jam-dark);
+}
+.editorial :where(p, li, dd) {
+  font-family: var(--font-serif);
+  line-height: 1.6;
+}
+.editorial :where(.text-sm, .text-xs, .uppercase, [data-ui]),
+.editorial :where(.text-sm, .text-xs, [data-ui]) * {
+  font-family: var(--font-sans);
+}
+
+/* Mulberry blocks with the low-contrast jar pattern behind them (Pattern 1, backdrop). */
+.mulberry {
+  background: var(--jam-dark);
+  color: #fff;
+}
+.mulberry-pattern {
+  background: linear-gradient(rgb(79 0 40 / 0.86), rgb(79 0 40 / 0.86)), url("/pattern.svg") var(--jam-dark);
+  color: #fff;
+}
+.mulberry h1, .mulberry h2, .mulberry h3, .mulberry-pattern h1, .mulberry-pattern h2, .mulberry-pattern h3 {
+  color: #fff;
+}
+
+/* The small jars on the shelf and programme cards: a Blush Coral lid on a berry body. */
 .jar-lid {
-  background: linear-gradient(90deg, var(--peach), var(--rose));
+  background: var(--rose);
 }
 .jar-fill {
-  background: #f6c4ca;
+  background: linear-gradient(135deg, var(--magenta), var(--jam));
 }
 .barcode {
   background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 7px, transparent 7px 10px);
-}
-
-/* The hero: the clipboard ticks off, the jar fills, the lid goes on, the stamp lands. */
-@keyframes pack-tick {
-  from { transform: translateX(-0.75rem); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-@keyframes pack-fill {
-  from { transform: scaleY(0); }
-  to { transform: none; }
-}
-@keyframes pack-lid {
-  from { transform: translateY(-3rem); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-@keyframes pack-stamp {
-  from { transform: scale(1.6); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-.pack-tick { animation: pack-tick 0.35s ease-out both; }
-.pack-fill { transform-origin: bottom; animation: pack-fill 2.6s 0.3s ease-in-out both; }
-.pack-lid { animation: pack-lid 0.5s 2.9s ease-out both; }
-.pack-stamp { animation: pack-stamp 0.35s 3.4s ease-out both; }
-@media (prefers-reduced-motion: reduce) {
-  .pack-tick, .pack-fill, .pack-lid, .pack-stamp { animation: none; }
 }

@@ -9,8 +9,8 @@ export function pageMetadata(path: string, title: string, description: string): 
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { title, description, url: path, siteName: site.name, images: ["/logo.jpg"], locale: "en_NZ", type: "website" },
-    twitter: { card: "summary", title, description, images: ["/logo.jpg"] },
+    openGraph: { title, description, url: path, siteName: site.name, images: ["/og.png"], locale: "en_NZ", type: "website" },
+    twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
   };
 }
 
@@ -20,7 +20,7 @@ export const organization = {
   name: site.company,
   alternateName: site.name,
   url: site.url,
-  logo: `${site.url}/logo.jpg`,
+  logo: `${site.url}/icon.png`,
   email: site.contactEmail,
   areaServed: ["NZ", "AU"],
   identifier: { "@type": "PropertyValue", propertyID: "NZBN", value: site.nzbn },

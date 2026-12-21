@@ -300,9 +300,10 @@ class _Header extends StatelessWidget {
                   Text(
                     '$greeting, ${name.split(' ').first}',
                     style: const TextStyle(
+                      fontFamily: 'Satoshi',
                       color: Colors.white,
                       fontSize: 24,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),

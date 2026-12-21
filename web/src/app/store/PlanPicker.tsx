@@ -14,7 +14,7 @@ export function PlanPicker() {
   const business = id && /^[a-z0-9]{1,64}$/.test(id) ? id : "";
   const per = pricing.periods.find((p) => p.key === period)!.per;
   return (
-    <div>
+    <div data-ui>
       <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-lg bg-cream p-1">
         {pricing.periods.map((p) => (
           <button

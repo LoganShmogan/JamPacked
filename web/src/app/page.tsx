@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { Phone } from "@/components/Phone";
@@ -34,17 +35,6 @@ function Jar({ body, className = "" }: { body: number; className?: string }) {
   );
 }
 
-// The day's records on the hero clipboard, ticked off one by one while the jar beside it fills.
-const records: [what: string, detail: string][] = [
-  ["Goods in", "Milk 2L, 3.8°C"],
-  ["Fridge 2", "3.1°C"],
-  ["Batch JP0412", "Jam, 24 jars"],
-  ["Cooling", "4.6°C at 6h"],
-  ["Allergens", "Label checked"],
-  ["Harvest", "Block C, 120 kg"],
-  ["Dispatch", "Café, 12 jars"],
-];
-
 /** A clipboard: a sheet of paper on a board, with the clip at the top. */
 function Clipboard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
@@ -67,52 +57,29 @@ export default function Home() {
     <>
       <JsonLd data={softwareApplication()} />
 
-      <section className="border-b border-border">
-        <div className="mx-auto grid max-w-5xl items-center gap-12 px-4 py-16 sm:py-24 md:grid-cols-[1.2fr_1fr]">
+      {/* Lily's hero jar on Deep Mulberry, the pattern faint behind it (brand guidelines, page 6). */}
+      <section className="mulberry-pattern">
+        <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-16 sm:py-24 md:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-jam">Food safety app for NZ &amp; AU food businesses</p>
-            <h1 className="text-4xl font-bold leading-tight text-jam-dark sm:text-5xl">
+            <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-rose">Food safety app for NZ &amp; AU food businesses</p>
+            <h1 className="text-4xl font-bold leading-tight sm:text-6xl">
               JamPacked with every record your audit needs.
             </h1>
-            <p className="mt-5 text-lg text-muted">
+            <p className="mt-5 text-lg text-white/85">
               Every delivery, temperature, batch and harvest goes in the jar as you work. JamPacked labels it, traces it
               both ways and fills in the records your MPI National Programme asks for. On your phone, at the back door
               or out in the paddock.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/store/" className="rounded-full bg-jam-dark px-6 py-3 text-center font-semibold text-on-jam hover:opacity-90">
+              <Link href="/store/" className="rounded-full bg-rose px-6 py-3 text-center font-semibold text-jam-dark hover:bg-white">
                 Get JamPacked
               </Link>
-              <Link href="/programmes/" className="rounded-full border border-ink/20 px-6 py-3 text-center font-semibold hover:bg-surface">
+              <Link href="/programmes/" className="rounded-full border border-white/40 px-6 py-3 text-center font-semibold text-white hover:bg-white/10">
                 Find your programme
               </Link>
             </div>
           </div>
-
-          {/* The signature: the day's checklist ticks off and the jar beside it fills, then the lid goes on. */}
-          <div aria-hidden className="mx-auto flex w-full max-w-sm items-end gap-4">
-            <Clipboard className="min-w-0 flex-1">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">Today</p>
-              <ul className="mt-2 divide-y divide-border text-sm">
-                {records.map(([what, detail], i) => (
-                  <li key={what} className="pack-tick flex items-center gap-2 py-1.5" style={{ animationDelay: `${0.3 + i * 0.35}s` }}>
-                    <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-rose text-[10px] font-bold text-burgundy">✓</span>
-                    <span className="min-w-0 truncate"><b className="font-semibold">{what}</b> <span className="text-muted">· {detail}</span></span>
-                  </li>
-                ))}
-              </ul>
-            </Clipboard>
-            {/* The designer's large jar, in its proportions: an empty jar that fills as the list ticks off. */}
-            <div className="w-24 shrink-0 sm:w-28">
-              <div className="jar-lid pack-lid mx-auto w-[96%]" style={{ aspectRatio: "242 / 97", borderRadius: "14% / 35%" }} />
-              <div className="mt-[6%] aspect-[252/330] overflow-hidden rounded-[17.5%/13%] border border-border bg-cream">
-                <div className="jar-fill pack-fill mt-[12%] h-[88%]" />
-              </div>
-              <p className="pack-stamp mt-3 whitespace-nowrap rounded-full bg-jam-dark px-2 py-1 text-center text-[10px] sm:text-xs font-bold uppercase tracking-wide text-on-jam">
-                Audit ready
-              </p>
-            </div>
-          </div>
+          <Image src="/hero.png" alt="" width={1200} height={803} priority className="mx-auto w-full max-w-md" />
         </div>
       </section>
 
@@ -177,7 +144,7 @@ export default function Home() {
             </p>
           </div>
           {/* A jar label, the way the app remembers a product. */}
-          <div aria-hidden className="shadow-sm mx-auto w-full max-w-sm rounded-[2rem] border-2 border-dashed border-rose bg-bg p-6 text-ink">
+          <div aria-hidden data-ui className="shadow-sm mx-auto w-full max-w-sm rounded-[2rem] border-2 border-dashed border-rose bg-bg p-6 text-ink">
             <p className="text-xs font-semibold uppercase tracking-wide text-jam-dark">Product</p>
             <p className="text-xl font-bold">Strawberries, 1 kg punnet</p>
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -233,15 +200,15 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-t border-border bg-cream">
+      <section className="mulberry">
         <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-12 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-2xl font-bold">Priced by the jar. NP1 is free.</h2>
-            <p className="mt-2 max-w-xl text-muted">
+            <p className="mt-2 max-w-xl text-white/85">
               {priceSummary()} Every paid plan has a {pricing.moneyBackDays} day money back guarantee.
             </p>
           </div>
-          <Link href="/store/" className="shrink-0 rounded-full bg-jam-dark px-6 py-3 text-center font-semibold text-on-jam hover:opacity-90">
+          <Link href="/store/" className="shrink-0 rounded-full bg-rose px-6 py-3 text-center font-semibold text-jam-dark hover:bg-white">
             See pricing
           </Link>
         </div>

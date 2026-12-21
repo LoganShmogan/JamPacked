@@ -56,6 +56,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run test:coverage # fails under 100%, and if the help guides differ from the app's
+      - run: ../scripts/fetch-satoshi.sh
       - run: npm run build
 
   app:
@@ -72,6 +73,7 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+      - run: ../scripts/fetch-satoshi.sh
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test --coverage

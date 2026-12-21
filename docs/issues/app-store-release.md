@@ -1,6 +1,6 @@
 # Releasing to the Play Store & App Store
 
-**Priority:** Medium · **Status:** Open
+**Priority:** High · **Status:** In progress (Google Play first, App Store after)
 
 ## Problem
 Only the web build is deployed (`deploy/deploy.sh`). The Android and iOS apps haven't been set up for store
@@ -10,12 +10,31 @@ release.
 Most staff will use the app on a phone in the chiller or at the back door, so the store apps are the main
 way customers will use it.
 
+## Next steps (updated 21 Dec 2026)
+Google Play is the goal; the App Store follows once a Mac or macOS CI is sorted. Every store requirement
+that needs code was done in v0.3.0, and the app and website carry the new branding. What's left, in order:
+
+1. **Play Console account** as an organisation (Save Point Limited, D-U-N-S 758849184), and register
+   `nz.co.jampacked.app`
+2. **Production clean-up** (Convex dashboard): wipe the `@jampacked.test` accounts, remove `SEED_ALLOWED`,
+   make Logan and Tim platform admins, confirm `BILLING_ENFORCED`
+3. **One real Stripe payment** unlocks a business end to end; **one backup restore** tested
+4. **Demo account** on production with realistic data, for the reviewers
+5. **Legal review** of the Privacy Policy and Terms by a NZ lawyer (both still marked draft)
+6. **Release bundle**: `deploy/build-android.sh`, then enrol in Play App Signing
+7. **Listing**: screenshots from the release build, the 1024×500 feature graphic (Lily's hero jar on
+   mulberry), short and full descriptions, data safety form, content rating, target audience, app access
+   (demo login), account deletion URL (`https://jampacked.co.nz/delete-account/`)
+8. **Internal testing**: upload, then Logan and Tim run part 3 of
+   [store-submission-checklist.md](store-submission-checklist.md) on their own phones
+9. **Submit** for production review; once live, set `playStoreUrl` and add the Play badge to the website
+
 ## To do
 Accounts & listings:
 - [ ] Google Play developer account (one-off fee) and Apple Developer Program (yearly fee), both as an
   organisation (Save Point Limited), which needs a D-U-N-S number: start early. A *personal* Play account
   would first need a closed test with 12+ testers for 14 days. *Check both at sign-up.*
-- [x] App name (JamPacked), bundle ID / application ID (`nz.co.jampacked.app`), icons
+- [x] App name (JamPacked), bundle ID / application ID (`nz.co.jampacked.app`), icons (rebranded 21 Dec 2026)
 - [ ] Screenshots, descriptions. The website's screenshots (390×844 at 2×, so 780×1688) can't be reused:
   Play allows at most 2:1, and the App Store wants its own sizes (e.g. 6.9" iPhone). Play also needs a
   1024×500 feature graphic
@@ -27,7 +46,7 @@ Accounts & listings:
 - [ ] Google Play data-safety form and Apple privacy "nutrition label"
 
 Requirements that need code:
-- [ ] In-app account deletion: see [account-deletion-and-retention.md](account-deletion-and-retention.md)
+- [x] In-app account deletion (v0.3.0): see [account-deletion-and-retention.md](account-deletion-and-retention.md)
 - [ ] Sign in with Apple if any other social login is offered on iOS (see
   [clerk-authentication.md](clerk-authentication.md))
 - [ ] **No prices, "buy" buttons or purchase links in the phone apps.** Licences are sold on the website
@@ -35,22 +54,22 @@ Requirements that need code:
   account admin"). Check Apple's App Review Guidelines 3.1 (3.1.3 covers enterprise / multiplatform
   services) and Google Play's payments policy at submission time, as both change often. The app has none
   today (checked 6 Nov 2026), and Home's read-only banner for an unlicensed business is neutral
-- [ ] Links to the Terms and Privacy Policy on sign-up and in More ([legal-documents.md](legal-documents.md))
+- [x] Links to the Terms and Privacy Policy on sign-up and in More (v0.3.0) ([legal-documents.md](legal-documents.md))
 - [x] Camera permission text for barcode scanning: iOS `NSCameraUsageDescription` ("Scan product barcodes
   when receiving goods."), Android `CAMERA`. Three stray copies pasted inside the iOS scene manifest were
   removed (6 Nov 2026)
-- [ ] "Product data from Open Food Facts" where looked-up products show, on the Legal page and in the
-  listings (ODbL; [legal-research.md §4](../legal-research.md)). The custom User-Agent is done (`products.ts`)
+- [x] "Product data from Open Food Facts" where looked-up products show and on the Legal page (v0.3.0).
+  Still to do: mention it in the store listings (ODbL; [legal-research.md §4](../legal-research.md)). The custom User-Agent is done (`products.ts`)
 - [ ] Demo account for the store reviewers
 
 Builds:
-- [ ] Android release signing: `android/app/build.gradle.kts` still signs release builds with the
-  **debug** key. Create an upload keystore (keep it backed up, it can't be replaced) in a git-ignored
-  `key.properties`, then
-  `flutter build appbundle --dart-define=CONVEX_URL=<production URL>`
-- [ ] Move `android:usesCleartextTraffic="true"` from the main `AndroidManifest.xml` to the debug one, so
-  store builds only use HTTPS (it's there for local `http://` development)
+- [x] Android release signing with the upload keystore (v0.3.0). The keystore and a `key.properties`
+  backup are in `JamPacked/Signing/`, outside the repo: keep a second copy somewhere safe, it can't be
+  replaced. Build with `deploy/build-android.sh`
+- [x] Cleartext traffic only in debug builds; release builds use HTTPS only (v0.3.0)
 - [ ] Target SDK is Flutter's default (36 on Flutter 3.47): check Play's current requirement at submission
+- [x] Android launch screen and themed (monochrome) icon in the new branding (21 Dec 2026)
+- [ ] iOS launch screen still has the old design: update it before the App Store
 - [ ] iOS: set the Apple team (`DEVELOPMENT_TEAM`), and decide iPad. The project targets iPhone and iPad
   (`TARGETED_DEVICE_FAMILY = "1,2"`), which means iPad screenshots and review on an iPad; or make it
   iPhone-only

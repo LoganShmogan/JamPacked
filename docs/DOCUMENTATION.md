@@ -682,9 +682,11 @@ brand, barcode) or scan; with `allowNew` it also offers "New: <typed name>". Use
 otherwise be typed again: goods-in items, recipe ingredients and what a batch makes.
 
 ### Theme (`theme.dart`)
-`AppColors`: jam colours from the logo, `jam #C94A4E`, `jamDark #A8323A`, `jamLight #FFF0E0`, `ink`,
-`muted`, `border`, `surface`, and ok/warn/bad pairs (warn is mustard, from the lid). `buildTheme()` sets
-Material 3 with jam app bars, white rounded cards, 50px-tall buttons, filled inputs, and a jam-accented
+`AppColors`: from Lily Corbett's brand guidelines (`Branding/` outside the repo): `jam` Deep Mulberry
+`#4F0028`, `jamDark` Raspberry Wine `#9E004F`, `jamLight` a Blush Coral tint, `magenta` and `coral` accents,
+`ink`, `muted`, `border`, `surface`, and ok/warn/bad pairs that stay green, amber and red. Fonts are bundled in
+`assets/fonts/`: Satoshi for headings and the app bar, Inter for everything else. `buildTheme()` sets
+Material 3 with mulberry app bars, white rounded cards, 50px-tall buttons, filled inputs, and a jam-accented
 navigation bar.
 
 ### Navigation
