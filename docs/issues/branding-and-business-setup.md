@@ -26,8 +26,12 @@ the legal documents and the store listings.
 - [ ] Business email addresses (support@, privacy@, billing@)
 - [x] Bundle ID / application ID: `nz.co.jampacked.app` (Android and iOS)
 - [ ] Register the bundle ID in App Store Connect and the app in Google Play Console
-- [x] Logo and app icons (`app/assets/logo.jpg`, generated with `flutter_launcher_icons`)
-- [x] App colours: jam colours from the logo (`app/lib/theme.dart`)
+- [x] Brand identity by Lily Corbett (Dec 2026): logo, colours, fonts, pattern and hero jar. Source files and
+  guidelines are in `Branding/JAM PACKED ASSETS/`, outside the repo
+- [x] App rebrand (21 Dec 2026): icons from `app/assets/brand/`, Deep Mulberry theme and launch screen,
+  Satoshi and Inter (`app/lib/theme.dart`)
+- [x] Website rebrand (21 Dec 2026): mulberry header, hero and footer with her logo and hero jar, Satoshi,
+  Literata and Inter, new social preview image (`web/public/og.png`)
 - [x] Rename the GitHub repo to `JamPacked` (local folder is now `JamPacked/App`)
 - [ ] Server containers / volume are still named `foodsafe` (renaming means moving the live data volume)
 

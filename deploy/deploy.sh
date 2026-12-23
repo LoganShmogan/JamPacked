@@ -17,6 +17,7 @@ echo "==> Pushing Convex functions"
 (cd "$ROOT/backend" && npm ci && npx convex deploy -y)
 
 echo "==> Building web app"
+"$ROOT/scripts/fetch-satoshi.sh"
 rm -rf "$ROOT/app/build/web"   # flutter build web leaves files from earlier builds behind
 (cd "$ROOT/app" && flutter build web --release --dart-define=CONVEX_URL=$URL --dart-define=CLERK_PUBLISHABLE_KEY=$CLERK_KEY)
 echo "==> Building website"

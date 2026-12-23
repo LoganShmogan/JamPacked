@@ -10,7 +10,11 @@ afterEach(() => {
 });
 
 // Next's font loader and image component need the Next build; plain stand-ins are enough here.
-vi.mock("next/font/google", () => ({ Figtree: () => ({ variable: "font-figtree" }) }));
+vi.mock("next/font/google", () => ({
+  Inter: () => ({ variable: "font-inter" }),
+  Literata: () => ({ variable: "font-literata" }),
+}));
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "font-satoshi" }) }));
 vi.mock("next/image", () => ({
   // `priority` is Next-only; leave it off the <img>.
   default: (props: Record<string, unknown>) => createElement("img", { ...props, priority: undefined }),

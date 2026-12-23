@@ -23,9 +23,8 @@ export default function Features() {
 
       <h2 className="mt-12 text-2xl font-bold">How it works</h2>
       <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map((s, i) => (
-          <li key={s.title} className="rounded-xl border border-border bg-surface p-5">
-            <span className="text-sm font-bold text-jam">{i + 1}</span>
+        {steps.map((s) => (
+          <li key={s.title} className="rounded-xl bg-surface p-5">
             <h3 className="mt-1 font-semibold">{s.title}</h3>
             <p className="mt-2 text-sm text-muted">{s.body}</p>
           </li>
@@ -63,7 +62,7 @@ export default function Features() {
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Link href="/programmes/" className="rounded-lg border border-ink/20 px-5 py-3 text-center font-semibold hover:bg-surface">Programmes</Link>
-          <Link href="/store/" className="rounded-full bg-jam-dark px-5 py-3 text-center font-semibold text-on-jam hover:opacity-90">Get JamPacked</Link>
+          <Link href="/store/" className="rounded-2xl bg-jam-dark px-5 py-3 text-center font-semibold text-on-jam hover:opacity-90">Get JamPacked</Link>
         </div>
       </div>
     </div>

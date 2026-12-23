@@ -43,6 +43,17 @@ Future<void> loadFonts() async {
     roboto.addFont(Future.value(_font('$fonts/Roboto-$w.ttf')));
   }
   await roboto.load();
+  // The brand fonts, from pubspec.yaml.
+  for (final (family, weights) in [
+    ('Inter', ['Regular', 'Medium', 'SemiBold', 'Bold']),
+    ('Satoshi', ['Medium', 'Bold']),
+  ]) {
+    final loader = FontLoader(family);
+    for (final w in weights) {
+      loader.addFont(Future.value(_font('assets/fonts/$family-$w.ttf')));
+    }
+    await loader.load();
+  }
   await (FontLoader(
     'MaterialIcons',
   )..addFont(Future.value(_font('$fonts/MaterialIcons-Regular.otf')))).load();
@@ -264,28 +275,11 @@ Future<void> shoot(WidgetTester tester, Widget screen) async {
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   debugDisableShadows = false; // real shadows, not test outlines
-  // On a phone, styles that don't name a font use the system font; in a test they'd use the
-  // placeholder font, so name it.
+  // The theme names the brand fonts; emoji (flags) fall back to Noto.
   final base = buildTheme();
   final theme = base.copyWith(
     textTheme: base.textTheme.apply(
       fontFamilyFallback: [for (final (f, _) in fallbacks) f],
-    ),
-    appBarTheme: base.appBarTheme.copyWith(
-      titleTextStyle: base.appBarTheme.titleTextStyle!.copyWith(
-        fontFamily: 'Roboto',
-      ),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: base.filledButtonTheme.style!.copyWith(
-        textStyle: const WidgetStatePropertyAll(
-          TextStyle(
-            fontFamily: 'Roboto',
-            fontWeight: FontWeight.w700,
-            fontSize: 16,
-          ),
-        ),
-      ),
     ),
   );
   await tester.pumpWidget(

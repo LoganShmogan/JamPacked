@@ -14,3 +14,7 @@ key.properties
 google-services.json
 GoogleService-Info.plist
 .wrangler/
+
+# Satoshi's licence forbids sharing it in a public repo: scripts/fetch-satoshi.sh downloads it
+app/assets/fonts/Satoshi-*
+web/src/app/fonts/Satoshi-*

@@ -76,8 +76,12 @@ export const create = mutation({
       return { key: a.key, value: a.value ?? null, text: p.text };
     });
     if (items.length === 0) throw new ConvexError("Add at least one item");
+    // Checked here, not only in the app: a negative quantity would put negative stock on the shelf.
+    for (const i of items) if (!(i.quantity > 0)) throw new ConvexError(`How many ${i.productName} came in?`);
     const supplier = inBusiness(await ctx.db.get(args.supplierId), businessId, "Supplier");
     const receivedAt = args.receivedAt ?? Date.now();
+    // Late entries can be backdated, but a record can't claim to be from the future (5 minutes for clock drift).
+    if (receivedAt > Date.now() + 5 * 60_000) throw new ConvexError("The received time is in the future");
 
     for (const item of items) {
       if (!item.accepted && !item.rejectionReason?.trim()) {

@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:fake_async/fake_async.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jampacked/services/convex_client.dart';
@@ -59,6 +62,39 @@ void main() {
       return json({'status': 'success', 'value': null});
     }, () => client.query('audits:templates'));
     expect(body['args'], isEmpty);
+  });
+
+  test(
+    'writes count as pending until they finish; background writes do not',
+    () async {
+      final seen = <int>[];
+      await withHttp(
+        (req) async {
+          seen.add(client.pending.value);
+          return json({'status': 'success', 'value': null});
+        },
+        () async {
+          await client.mutation('a:b');
+          await client.action('a:c');
+          await client.backgroundMutation('analytics:recordTask');
+        },
+      );
+      expect(seen, [1, 1, 0]);
+      expect(client.pending.value, 0);
+    },
+  );
+
+  test('a call that never answers times out as a connection error', () {
+    fakeAsync((async) {
+      Object? error;
+      withHttp(
+        (req) => Completer<http.Response>().future,
+        () => client.mutation('a:b'),
+      ).catchError((Object e) => error = e);
+      async.elapse(ConvexClient.timeout + const Duration(seconds: 1));
+      expect('$error', contains('Cannot reach the server'));
+      expect(client.pending.value, 0);
+    });
   });
 
   test('mutation and action hit their endpoints and bump changes', () async {

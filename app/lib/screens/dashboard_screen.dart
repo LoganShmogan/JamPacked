@@ -275,13 +275,11 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final greeting = greetingFor(DateTime.now().hour);
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.jam, AppColors.jamDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+      decoration: const ShapeDecoration(
+        color: AppColors.jam,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       padding: EdgeInsets.fromLTRB(
         20,
@@ -300,9 +298,10 @@ class _Header extends StatelessWidget {
                   Text(
                     '$greeting, ${name.split(' ').first}',
                     style: const TextStyle(
+                      fontFamily: 'Satoshi',
                       color: Colors.white,
                       fontSize: 24,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),

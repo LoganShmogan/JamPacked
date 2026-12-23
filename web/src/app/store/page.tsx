@@ -49,9 +49,8 @@ export default function Store() {
 
       <h2 className="mt-14 text-2xl font-bold">How it works</h2>
       <ol className="mt-6 grid gap-4 sm:grid-cols-3">
-        {steps.map(([title, body], i) => (
-          <li key={title} className="rounded-xl border border-border bg-surface p-5">
-            <span className="text-sm font-bold text-jam">{i + 1}</span>
+        {steps.map(([title, body]) => (
+          <li key={title} className="rounded-xl bg-surface p-5">
             <h3 className="mt-1 font-semibold">{title}</h3>
             <p className="mt-2 text-sm text-muted">{body}</p>
           </li>

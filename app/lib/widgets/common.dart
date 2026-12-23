@@ -35,10 +35,12 @@ extension AppContext on BuildContext {
 
   /// Reports how long a task took, from [started] to now (convex/analytics.ts), for the Insights
   /// screen and the owner dashboard. Fire and forget: it never gets in the way of the task itself.
-  void recordTask(String task, DateTime started) => m('analytics:recordTask', {
-    'task': task,
-    'durationMs': DateTime.now().difference(started).inMilliseconds,
-  }).ignore();
+  void recordTask(String task, DateTime started) =>
+      convex.backgroundMutation('analytics:recordTask', {
+        'businessId': ?businessId,
+        'task': task,
+        'durationMs': DateTime.now().difference(started).inMilliseconds,
+      }).ignore();
 
   void toast(String msg, {bool error = false}) {
     ScaffoldMessenger.of(this)
@@ -320,9 +322,9 @@ class InfoRow extends StatelessWidget {
   );
 }
 
-/// The JamPacked jar logo, with rounded corners like an app icon.
+/// The JamPacked app icon: the jar on Deep Mulberry, with rounded corners.
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 48});
+  const AppLogo({super.key, required this.size});
 
   final double size;
 
@@ -330,7 +332,7 @@ class AppLogo extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(size * 0.22),
     child: Image.asset(
-      'assets/logo.jpg',
+      'assets/brand/icon.png',
       width: size,
       height: size,
       semanticLabel: 'JamPacked',
@@ -370,6 +372,9 @@ Future<String?> promptText(
         autofocus: true,
         maxLines: 3,
         minLines: 1,
+        // Enter saves; the field still grows to three lines for longer notes.
+        textInputAction: TextInputAction.done,
+        onSubmitted: (v) => Navigator.pop(c, v.trim()),
         decoration: InputDecoration(labelText: label, hintText: hint),
       ),
       actions: [

@@ -72,6 +72,7 @@ export const create = mutation({
   handler: async (ctx, { businessId, ...data }) => {
     const { user } = await requireMember(ctx, businessId);
     if (!data.name.trim()) throw new ConvexError("Product name is required");
+    if (data.parLevel !== undefined && data.parLevel < 0) throw new ConvexError("Par level can't be negative");
     if (data.barcode) await barcodeFree(ctx, businessId, data.barcode);
     if (data.recipe) data.recipe = await checkRecipe(ctx, businessId, data.recipe);
     const id = await ctx.db.insert("products", { ...data, businessId, active: true, createdAt: Date.now() });
@@ -108,6 +109,7 @@ export const update = mutation({
   handler: async (ctx, { businessId, id, ...patch }) => {
     const { user } = await requireMember(ctx, businessId, ["admin", "manager"]);
     const before = inBusiness(await ctx.db.get(id), businessId, "Product");
+    if (patch.parLevel !== undefined && patch.parLevel < 0) throw new ConvexError("Par level can't be negative");
     if (patch.barcode && patch.barcode !== before.barcode) await barcodeFree(ctx, businessId, patch.barcode);
     if (patch.recipe) patch.recipe = await checkRecipe(ctx, businessId, patch.recipe, id);
     const changes = diff(before, patch);

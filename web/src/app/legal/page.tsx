@@ -22,7 +22,7 @@ export default function Legal() {
       <ul className="mt-8 space-y-4">
         {Object.values(legalDocs).map((d) => (
           <li key={d.href}>
-            <Link href={d.href} className="group block rounded-xl border border-border bg-surface p-5 hover:border-jam">
+            <Link href={d.href} className="group block rounded-xl bg-surface p-5 hover:bg-cream">
               <h2 className="text-xl font-bold group-hover:text-jam">{d.title}</h2>
               <p className="mt-1 text-sm text-muted">Last updated {d.updated}</p>
               <p className="mt-3 text-muted">{d.summary}</p>

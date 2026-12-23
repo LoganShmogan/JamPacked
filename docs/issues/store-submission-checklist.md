@@ -17,13 +17,13 @@ and Google both test with the demo login, so anything broken there is what they 
 ### 1. Gates: these must be done first
 - [ ] Clerk sign-in live on the website, web app and both phone apps ([clerk-authentication.md](clerk-authentication.md))
 - [ ] Sign in with Apple, if Google sign-in is offered on iOS
-- [ ] In-app account deletion works ([account-deletion-and-retention.md](account-deletion-and-retention.md))
+- [ ] In-app account deletion works (built in v0.3.0; tick after part 3 confirms it on a phone) ([account-deletion-and-retention.md](account-deletion-and-retention.md))
 - [ ] Pre-launch audit items closed: test accounts wiped, `SEED_ALLOWED` removed, platform admin accounts
   for Logan and Tim, Clerk's sign-in kept in secure storage ([pre-launch-audit.md](pre-launch-audit.md))
 - [ ] Stripe: a real payment unlocked a business end to end ([billing-stripe.md](billing-stripe.md))
 - [ ] Backups running and a restore tested once ([hosting-and-backups.md](hosting-and-backups.md))
 - [ ] Privacy Policy and Terms published, provider list correct ([legal-documents.md](legal-documents.md), [../providers.md](../providers.md))
-- [ ] Android signed with the upload keystore (not debug), cleartext traffic off in release
+- [x] Android signed with the upload keystore (not debug), cleartext traffic off in release (v0.3.0)
 - [ ] iOS team, signing and `ITSAppUsesNonExemptEncryption` set; iPhone-only or iPad decided
 
 ### 2. Automated checks

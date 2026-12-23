@@ -169,6 +169,9 @@ describe("products", () => {
     await expect(t.mutation(api.products.create, { sessionToken: token, businessId, ...product, name: "" })).rejects.toThrow(
       "Product name is required",
     );
+    await expect(t.mutation(api.products.create, { sessionToken: token, businessId, ...product, parLevel: -1 })).rejects.toThrow(
+      "Par level can't be negative",
+    );
     const id = await t.mutation(api.products.create, { sessionToken: token, businessId, ...product });
     expect(await getDoc(t, id)).toMatchObject({ ...product, active: true });
     expect((await auditLog(t))[0].summary).toBe("Added product Cheddar");
@@ -194,6 +197,9 @@ describe("products", () => {
     await expect(t.mutation(api.products.update, { sessionToken: staff.token, businessId: staff.businessId, id, name: "X" })).rejects.toThrow("requires");
     await t.mutation(api.products.update, { sessionToken: mgr.token, businessId: mgr.businessId, id, allergens: ["milk", "soy"] });
     await t.mutation(api.products.update, { sessionToken: mgr.token, businessId: mgr.businessId, id });
+    await expect(
+      t.mutation(api.products.update, { sessionToken: mgr.token, businessId: mgr.businessId, id, parLevel: -5 }),
+    ).rejects.toThrow("Par level can't be negative");
     expect((await getDoc(t, id))?.allergens).toEqual(["milk", "soy"]);
     expect((await auditLog(t)).slice(1).map((l) => l.summary)).toEqual([
       "Updated product Cheddar (allergens)",

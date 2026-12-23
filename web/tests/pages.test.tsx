@@ -239,7 +239,7 @@ describe("layout", () => {
   test("header, footer with the company details and legal links, and metadata", () => {
     const html = renderToStaticMarkup(<RootLayout params={Promise.resolve({})}><p>child</p></RootLayout>);
     expect(html).toContain('lang="en-NZ"');
-    expect(html).toContain("font-figtree");
+    expect(html).toContain("font-inter font-literata font-satoshi");
     expect(html).toContain("<p>child</p>");
     expect(html).toContain(`© ${new Date().getFullYear()} Save Point Limited, trading as JamPacked · NZBN 9429053325013`);
     expect(html).toContain(`href="mailto:${site.contactEmail}"`);

@@ -52,7 +52,7 @@ Pages:
 - [ ] Add Clerk (`@clerk/nextjs`) once [clerk-authentication.md](clerk-authentication.md) is done
 - [ ] Sign in / sign up with Clerk, then choose or create a business and go to checkout
 - [ ] Billing page (Checkout + Customer Portal; see [billing-stripe.md](billing-stripe.md))
-- [x] SEO basics: titles, descriptions, Open Graph image (the logo), sitemap, robots.txt
+- [x] SEO basics: titles, descriptions, Open Graph image (`og.png`: logo and hero jar on mulberry), sitemap, robots.txt
 - [ ] A proper 1200×630 Open Graph image and a Google Search Console property
 - [x] Serve the site on `jampacked.co.nz` / `www` from loganserver (`deploy/`, DOCUMENTATION.md §14)
 - [x] Put it live with `./deploy/deploy.sh` (27 Oct 2026): `jampacked.co.nz` and `www` now serve the site

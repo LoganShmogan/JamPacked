@@ -26,7 +26,6 @@ export default async function Programme({ params }: PageProps<"/programmes/[slug
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
         <Link href="/programmes/" className="hover:text-ink">Programmes</Link> / {p.short}
       </nav>
-      <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-jam-dark">{p.risk}</p>
       <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{p.name}</h1>
       <p className="mt-4 text-lg text-muted">{p.summary}</p>
 
@@ -38,22 +37,22 @@ export default async function Programme({ params }: PageProps<"/programmes/[slug
       <h2 className="mt-10 text-xl font-bold">What JamPacked keeps for you</h2>
       <ul className="mt-3 space-y-2">
         {p.records.map((r) => (
-          <li key={r} className="rounded-lg border border-border bg-surface px-4 py-3">{r}</li>
+          <li key={r} className="rounded-lg bg-surface px-4 py-3">{r}</li>
         ))}
       </ul>
 
       <h2 className="mt-10 text-xl font-bold">Business types</h2>
       <p className="mt-2 text-muted">Tick the ones that apply and the app leaves out the checks that don&apos;t.</p>
-      <ul className="mt-3 flex flex-wrap gap-2">
+      <ul className="mt-3 grid list-disc gap-x-8 gap-y-1 pl-5 marker:text-jam sm:grid-cols-2">
         {p.businessTypes.map((b) => (
-          <li key={b} className="rounded-full bg-cream px-3 py-1 text-sm">{b}</li>
+          <li key={b}>{b}</li>
         ))}
       </ul>
 
       <div className="mt-12 rounded-xl bg-cream p-6">
         <h2 className="text-xl font-bold">What {p.short} costs</h2>
         <p className="mt-2 text-muted">{planPrice(p.slug)} Every feature is included, and you can switch programme at any time.</p>
-        <Link href="/store/" className="mt-4 inline-block rounded-full bg-jam-dark px-5 py-3 font-semibold text-on-jam hover:opacity-90">
+        <Link href="/store/" className="mt-4 inline-block rounded-2xl bg-jam-dark px-5 py-3 font-semibold text-on-jam hover:opacity-90">
           Get JamPacked
         </Link>
       </div>

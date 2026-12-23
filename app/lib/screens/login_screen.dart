@@ -41,13 +41,27 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: AppLogo(size: 96),
                     ),
                   ),
+                  // The wordmark: "Jam" bold, "Packed" lighter in a brand pink. Hot Magenta, not
+                  // Blush Coral, because coral is too faint to read on white.
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      'JamPacked',
+                    child: Text.rich(
+                      const TextSpan(
+                        text: 'Jam',
+                        children: [
+                          TextSpan(
+                            text: 'Packed',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.magenta,
+                            ),
+                          ),
+                        ],
+                      ),
+                      semanticsLabel: 'JamPacked',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium!
-                          .copyWith(fontWeight: FontWeight.w800),
+                      style: Theme.of(context).textTheme.headlineLarge!
+                          .copyWith(color: AppColors.jam),
                     ),
                   ),
                   const SizedBox(height: 4),
