@@ -57,7 +57,8 @@ class JamPackedApp extends StatelessWidget {
       title: 'JamPacked',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      builder: (_, child) => auth.clerk.wrap(child!),
+      builder: (context, child) =>
+          auth.clerk.wrap(_WhileSaving(convex: context.read(), child: child!)),
       home: auth.loading
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : auth.user == null
@@ -67,6 +68,34 @@ class JamPackedApp extends StatelessWidget {
           : HomeShell(key: ValueKey(auth.business!.id)),
     );
   }
+}
+
+/// While a save is in flight: taps are ignored (no double saves, no closing two screens) and a thin
+/// progress bar runs along the top. Requests time out ([ConvexClient.timeout]), so it never sticks.
+class _WhileSaving extends StatelessWidget {
+  const _WhileSaving({required this.convex, required this.child});
+  final ConvexClient convex;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: convex.pending,
+    builder: (_, pending, _) => Stack(
+      children: [
+        AbsorbPointer(absorbing: pending > 0, child: child),
+        if (pending > 0)
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: LinearProgressIndicator(minHeight: 3),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Sign-in couldn't start (no connection on launch).

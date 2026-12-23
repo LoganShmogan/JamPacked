@@ -56,6 +56,24 @@ void main() {
       expect(find.byType(LoginScreen), findsNothing);
     });
 
+    testWidgets('a save in flight blocks taps and shows a progress bar', (
+      tester,
+    ) async {
+      final auth = AuthService(fakeWith(), FakeClerk())..loading = false;
+      await pumpGate(tester, auth);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      auth.convex.pending.value = 1;
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is AbsorbPointer && w.absorbing),
+        findsOneWidget,
+      );
+      auth.convex.pending.value = 0;
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
     testWidgets('login screen when signed out', (tester) async {
       await pumpGate(
         tester,

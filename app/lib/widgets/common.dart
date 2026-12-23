@@ -35,10 +35,12 @@ extension AppContext on BuildContext {
 
   /// Reports how long a task took, from [started] to now (convex/analytics.ts), for the Insights
   /// screen and the owner dashboard. Fire and forget: it never gets in the way of the task itself.
-  void recordTask(String task, DateTime started) => m('analytics:recordTask', {
-    'task': task,
-    'durationMs': DateTime.now().difference(started).inMilliseconds,
-  }).ignore();
+  void recordTask(String task, DateTime started) =>
+      convex.backgroundMutation('analytics:recordTask', {
+        'businessId': ?businessId,
+        'task': task,
+        'durationMs': DateTime.now().difference(started).inMilliseconds,
+      }).ignore();
 
   void toast(String msg, {bool error = false}) {
     ScaffoldMessenger.of(this)
@@ -370,6 +372,9 @@ Future<String?> promptText(
         autofocus: true,
         maxLines: 3,
         minLines: 1,
+        // Enter saves; the field still grows to three lines for longer notes.
+        textInputAction: TextInputAction.done,
+        onSubmitted: (v) => Navigator.pop(c, v.trim()),
         decoration: InputDecoration(labelText: label, hintText: hint),
       ),
       actions: [

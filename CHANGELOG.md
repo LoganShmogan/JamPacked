@@ -15,10 +15,21 @@ GitHub release notes ([DOCUMENTATION.md §17](docs/DOCUMENTATION.md#17-ci-versio
 - **A new look**, from JamPacked's brand designer Lily Corbett: a new app icon and launch screen, Deep
   Mulberry and berry pinks, and the Satoshi and Inter fonts. Pass, warning and fail keep their green, amber
   and red. On Android 13 and later the icon can follow your phone's theme colours.
+- Saving is steadier: while something saves, the screen waits for it and shows a thin bar along the top,
+  so a double tap can't save twice. If the connection drops, you get a Retry button after 20 seconds
+  instead of a spinner that never stops. Form fields are checked as you leave them.
+- Cards and buttons have smoother squircle corners; the home header is flat mulberry.
 
 ### Website
+- A cleaner layout: more space, bigger headings, fewer boxes and labels, and small animations.
 - The same new look: Lily's logo and jar illustration, mulberry header and footer, and new fonts. Links to
   JamPacked shared on social media and in messages show a new preview image.
+
+### Behind the scenes
+- The server now refuses a delivery with zero or negative quantities, a received time in the future, and
+  negative par levels, even if a modified app sends them.
+- Security updates to backend and website packages.
+- New handover notes for the next team: docs/HANDOVER.md, and AGENTS.md for AI tools.
 
 ## 0.3.0 (2026-12-16)
 

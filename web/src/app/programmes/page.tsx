@@ -21,8 +21,8 @@ export default function Programmes() {
       </p>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {programmes.map((p) => (
-          <Link key={p.slug} href={`/programmes/${p.slug}/`} className="group rounded-xl border border-border bg-surface p-6 hover:border-jam">
-            <span className="text-xs font-semibold uppercase tracking-wide text-jam-dark">{p.risk}</span>
+          <Link key={p.slug} href={`/programmes/${p.slug}/`} className="group rounded-xl bg-surface p-6 hover:bg-cream">
+            <span className="text-sm text-muted">{p.risk}</span>
             <h2 className="mt-1 text-xl font-semibold group-hover:text-jam">{p.name}</h2>
             <p className="mt-2 text-muted">{p.summary}</p>
             <span className="mt-4 inline-block text-sm font-semibold text-jam">What {p.short} covers →</span>

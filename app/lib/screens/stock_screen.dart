@@ -369,6 +369,7 @@ class _AddStockScreenState extends State<AddStockScreen> {
     appBar: AppBar(title: const Text('Add stock')),
     body: Form(
       key: _form,
+      autovalidateMode: AutovalidateMode.onUnfocus,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [

@@ -22,7 +22,7 @@ export default function Help() {
         More › Help &amp; support.
       </p>
 
-      <nav aria-label="Guides" className="mt-8 rounded-xl border border-border bg-surface p-5">
+      <nav aria-label="Guides" className="mt-8 rounded-xl bg-surface p-5">
         <h2 className="font-semibold">Guides</h2>
         <ul className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
           {guides.map((g) => (

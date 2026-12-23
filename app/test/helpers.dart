@@ -61,6 +61,12 @@ class FakeConvex extends ConvexClient {
   }
 
   @override
+  Future<dynamic> backgroundMutation(
+    String path, [
+    Map<String, dynamic> args = const {},
+  ]) => mutation(path, args);
+
+  @override
   Future<dynamic> action(
     String path, [
     Map<String, dynamic> args = const {},

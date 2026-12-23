@@ -13,6 +13,8 @@ Live: https://app.jampacked.co.nz
 
 ---
 
+Why things are built this way (design and code decisions, rules, traps): [HANDOVER.md](HANDOVER.md).
+
 ## Contents
 
 1. [Concepts & workflow](#1-concepts--workflow)

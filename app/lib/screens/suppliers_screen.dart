@@ -157,6 +157,7 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
       ),
       body: Form(
         key: _form,
+        autovalidateMode: AutovalidateMode.onUnfocus,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [

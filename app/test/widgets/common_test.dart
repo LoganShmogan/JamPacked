@@ -334,6 +334,13 @@ void main() {
       await answerDialog(tester, '  typed  ', button: 'Go');
       expect(await result, 'typed');
 
+      result = promptText(ctx, title: 'Enter');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), ' by enter ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(await result, 'by enter');
+
       result = promptText(ctx, title: 'Again');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));

@@ -20,6 +20,14 @@ class ConvexClient {
   final String baseUrl;
   final changes = ValueNotifier<int>(0);
 
+  /// Writes (mutations and actions) in flight. While it's above zero the app ignores taps and shows a
+  /// progress bar (main.dart), so a double tap can't save twice or close two screens.
+  final pending = ValueNotifier<int>(0);
+
+  /// How long a call may take before it fails with "Cannot reach the server", so a dropped connection
+  /// ends on the Retry screen instead of a spinner that never stops.
+  static const timeout = Duration(seconds: 20);
+
   /// The signed-in user's Clerk JWT (the `convex` template), sent as a bearer token so Convex
   /// knows who is calling. Set by [AuthService]; null or returning null means signed out.
   Future<String?> Function()? authToken;
@@ -28,6 +36,16 @@ class ConvexClient {
       _call('query', path, args);
 
   Future<dynamic> mutation(
+    String path, [
+    Map<String, dynamic> args = const {},
+  ]) async {
+    final result = await _write('mutation', path, args);
+    changes.value++;
+    return result;
+  }
+
+  /// A mutation that doesn't hold up the screen (analytics): not counted in [pending].
+  Future<dynamic> backgroundMutation(
     String path, [
     Map<String, dynamic> args = const {},
   ]) async {
@@ -40,9 +58,22 @@ class ConvexClient {
     String path, [
     Map<String, dynamic> args = const {},
   ]) async {
-    final result = await _call('action', path, args);
+    final result = await _write('action', path, args);
     changes.value++;
     return result;
+  }
+
+  Future<dynamic> _write(
+    String kind,
+    String path,
+    Map<String, dynamic> args,
+  ) async {
+    pending.value++;
+    try {
+      return await _call(kind, path, args);
+    } finally {
+      pending.value--;
+    }
   }
 
   Future<dynamic> _call(
@@ -53,18 +84,20 @@ class ConvexClient {
     final http.Response res;
     try {
       final jwt = await authToken?.call();
-      res = await http.post(
-        Uri.parse('$baseUrl/api/$kind'),
-        headers: {
-          'content-type': 'application/json',
-          if (jwt != null) 'authorization': 'Bearer $jwt',
-        },
-        body: jsonEncode({
-          'path': path,
-          'args': _clean(args),
-          'format': 'json',
-        }),
-      );
+      res = await http
+          .post(
+            Uri.parse('$baseUrl/api/$kind'),
+            headers: {
+              'content-type': 'application/json',
+              if (jwt != null) 'authorization': 'Bearer $jwt',
+            },
+            body: jsonEncode({
+              'path': path,
+              'args': _clean(args),
+              'format': 'json',
+            }),
+          )
+          .timeout(timeout);
     } catch (e) {
       throw ConvexException('Cannot reach the server. Check your connection.');
     }

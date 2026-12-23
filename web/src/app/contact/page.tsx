@@ -25,7 +25,7 @@ export default function Contact() {
       </p>
       <div className="mt-8 space-y-4">
         {topics.map(([title, body, subject, email]) => (
-          <a key={title} href={`mailto:${email}?subject=${encodeURIComponent(subject)}`} className="block rounded-xl border border-border bg-surface p-5 hover:border-jam">
+          <a key={title} href={`mailto:${email}?subject=${encodeURIComponent(subject)}`} className="block rounded-xl bg-surface p-5 hover:bg-cream">
             <h2 className="font-semibold">{title}</h2>
             <p className="mt-1 text-sm text-muted">{body}</p>
           </a>

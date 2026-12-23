@@ -69,11 +69,11 @@ export default function AdminPage() {
         <p className="mt-2 text-sm text-muted">For JamPacked staff. Sign in with your JamPacked account.</p>
         <div className="mt-6 flex flex-col gap-3">
           {clerk?.user ? (
-            <button onClick={signOut} disabled={busy} className="rounded-full border border-border px-4 py-2 font-semibold hover:bg-surface disabled:opacity-60">
+            <button onClick={signOut} disabled={busy} className="rounded-2xl border border-border px-4 py-2 font-semibold hover:bg-surface disabled:opacity-60">
               {busy ? "Loading…" : "Sign out"}
             </button>
           ) : (
-            <button onClick={() => clerk!.redirectToSignIn()} disabled={!clerk} className="rounded-full bg-jam-dark px-4 py-2 font-semibold text-on-jam hover:opacity-90 disabled:opacity-60">
+            <button onClick={() => clerk!.redirectToSignIn()} disabled={!clerk} className="rounded-2xl bg-jam-dark px-4 py-2 font-semibold text-on-jam hover:opacity-90 disabled:opacity-60">
               Sign in
             </button>
           )}
@@ -117,7 +117,7 @@ export default function AdminPage() {
 
       <TaskTimes rows={data.taskTimes} days={data.taskDays} busy={busy} onDays={reload} />
 
-      <section className="mt-6 rounded-xl border border-border bg-surface">
+      <section className="mt-6 rounded-xl bg-surface">
         <h2 className="px-5 pt-4 font-semibold">Businesses</h2>
         <div className="overflow-x-auto">
           <table className="mt-2 w-full text-left text-sm">
@@ -188,7 +188,7 @@ function change(now: number | null, before: number | null) {
  */
 function TaskTimes({ rows, days, busy, onDays }: { rows: Overview["taskTimes"]; days: number; busy: boolean; onDays: (days: number) => void }) {
   return (
-    <section className="mt-6 rounded-xl border border-border bg-surface">
+    <section className="mt-6 rounded-xl bg-surface">
       <div className="flex flex-wrap items-baseline justify-between gap-3 px-5 pt-4">
         <h2 className="font-semibold">How long tasks take, last {days} days</h2>
         <div className="flex gap-1 text-sm">
@@ -234,7 +234,7 @@ function TaskTimes({ rows, days, busy, onDays }: { rows: Overview["taskTimes"]; 
 
 function Stat({ label, value, note }: { label: string; value: number | string; note?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-4">
+    <div className="rounded-xl bg-surface p-4">
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-1 text-3xl font-bold tabular-nums">{value}</p>
       {note && <p className="mt-1 text-xs text-muted">{note}</p>}
@@ -248,7 +248,7 @@ function WeeklyBars({ title, weeks }: { title: string; weeks: Overview["signupsB
   const max = Math.max(1, ...weeks.map((w) => w.count));
   const total = weeks.reduce((n, w) => n + w.count, 0);
   return (
-    <section className="rounded-xl border border-border bg-surface p-5">
+    <section className="rounded-xl bg-surface p-5">
       <div className="flex items-baseline justify-between">
         <h2 className="font-semibold">{title}</h2>
         <span className="text-sm text-muted">{total} in {weeks.length} weeks</span>
@@ -261,7 +261,7 @@ function WeeklyBars({ title, weeks }: { title: string; weeks: Overview["signupsB
               className="w-full rounded-t-[4px] bg-jam group-hover:bg-jam-dark group-focus:bg-jam-dark"
               style={{ height: w.count ? `${(w.count / max) * 80}%` : 0 }}
             />
-            <div className={`pointer-events-none absolute top-0 z-10 hidden whitespace-nowrap ${i < weeks.length / 2 ? "left-0" : "right-0"} rounded-md border border-border bg-surface px-2 py-1 text-xs shadow group-hover:block group-focus:block`}>
+            <div className={`pointer-events-none absolute top-0 z-10 hidden whitespace-nowrap ${i < weeks.length / 2 ? "left-0" : "right-0"} rounded-md bg-surface px-2 py-1 text-xs shadow group-hover:block group-focus:block`}>
               Week of {date(w.weekStart)}: <b>{w.count}</b>
             </div>
           </div>
@@ -295,7 +295,7 @@ const COUNTRY: Record<string, string> = { NZ: "New Zealand", AU: "Australia" };
 function ByCountry({ countries }: { countries: Overview["businesses"]["byCountry"] }) {
   const max = Math.max(1, ...countries.flatMap((c) => c.regions.map((r) => r.count)));
   return (
-    <section className="rounded-xl border border-border bg-surface p-5">
+    <section className="rounded-xl bg-surface p-5">
       <h2 className="font-semibold">Businesses by country and region</h2>
       {countries.length === 0 && <p className="mt-3 text-sm text-muted">No businesses yet.</p>}
       {countries.map((c) => (
@@ -323,7 +323,7 @@ function Breakdown({ title, counts }: { title: string; counts: Record<string, nu
   const rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   const max = Math.max(1, ...rows.map(([, n]) => n));
   return (
-    <section className="rounded-xl border border-border bg-surface p-5">
+    <section className="rounded-xl bg-surface p-5">
       <h2 className="font-semibold">{title}</h2>
       {rows.length === 0 && <p className="mt-3 text-sm text-muted">No businesses yet.</p>}
       <ul className="mt-3 flex flex-col gap-2">

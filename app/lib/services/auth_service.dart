@@ -140,7 +140,7 @@ class AuthService extends ChangeNotifier {
     final (b, started) = (business, signUpStarted);
     if (b == null || started == null) return;
     signUpStarted = null;
-    convex.mutation('analytics:recordTask', {
+    convex.backgroundMutation('analytics:recordTask', {
       'businessId': b.id,
       'task': 'signUp',
       'durationMs': DateTime.now().difference(started).inMilliseconds,

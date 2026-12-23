@@ -16,6 +16,17 @@ describe("deliveries:create", () => {
     await expect(
       t.mutation(api.deliveries.create, { sessionToken: token, businessId, supplierId, vehicleClean: true, items: [] }),
     ).rejects.toThrow("Add at least one item");
+    // -1 (or 0) of something can't be received: it would put negative stock on the shelf.
+    for (const quantity of [-1, 0]) {
+      await expect(
+        t.mutation(api.deliveries.create, { sessionToken: token, businessId, supplierId, vehicleClean: true, items: [item({ quantity })] }),
+      ).rejects.toThrow("came in?");
+    }
+    await expect(
+      t.mutation(api.deliveries.create, {
+        sessionToken: token, businessId, supplierId, vehicleClean: true, items: [item()], receivedAt: Date.now() + DAY,
+      }),
+    ).rejects.toThrow("The received time is in the future");
     await t.run((ctx) => ctx.db.delete(supplierId));
     await expect(
       t.mutation(api.deliveries.create, { sessionToken: token, businessId, supplierId, vehicleClean: true, items: [item()] }),

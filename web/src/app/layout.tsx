@@ -64,18 +64,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <div className="hidden items-center gap-5 text-sm lg:flex">
               {nav.map(([label, href]) => (
-                <Link key={href} href={href} className="text-white/80 hover:text-white">{label}</Link>
+                <Link key={href} href={href} className="-mx-1 px-1 py-3 text-white/80 hover:text-white">{label}</Link>
               ))}
-              <Link href="/store/" className="rounded-full bg-rose px-4 py-2 font-semibold text-jam-dark hover:bg-white">
+              <Link href="/store/" className="rounded-2xl bg-rose px-4 py-2 font-semibold text-jam-dark hover:bg-white">
                 Get JamPacked
               </Link>
             </div>
             {/* Phones: a plain disclosure menu, so it works before (and without) any JavaScript. */}
             <details className="relative lg:hidden">
-              <summary aria-label="Menu" className="list-none rounded-full border border-white/40 px-4 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              <summary aria-label="Menu" className="list-none rounded-2xl border border-white/40 px-4 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
                 Menu
               </summary>
-              <div className="absolute right-0 mt-2 flex w-48 flex-col rounded-xl border border-border bg-surface p-2 text-ink shadow-lg">
+              <div className="absolute right-0 mt-2 flex w-48 flex-col rounded-xl bg-surface p-2 text-ink shadow-lg">
                 {nav.map(([label, href]) => (
                   <Link key={href} href={href} className="rounded-lg px-3 py-3 hover:bg-cream">{label}</Link>
                 ))}
@@ -92,13 +92,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="space-y-1">
               <Image src="/logo.svg" alt="JamPacked" width={712} height={161} className="mb-3 h-8 w-auto" />
               <p>© {new Date().getFullYear()} {site.company}, trading as JamPacked · NZBN {site.nzbn}</p>
-              <a href={`mailto:${site.contactEmail}`} className="hover:text-white">{site.contactEmail}</a>
+              <a href={`mailto:${site.contactEmail}`} className="inline-block py-2 hover:text-white">{site.contactEmail}</a>
             </div>
             <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
               {legal.map(([label, href]) => (
-                <Link key={href} href={href} className="hover:text-white">{label}</Link>
+                <Link key={href} href={href} className="inline-block py-2 hover:text-white">{label}</Link>
               ))}
-              <a href={site.appUrl} className="hover:text-white">Sign in</a>
+              <a href={site.appUrl} className="inline-block py-2 hover:text-white">Sign in</a>
             </nav>
           </div>
         </footer>

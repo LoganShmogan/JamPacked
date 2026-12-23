@@ -21,6 +21,7 @@ class AppColors {
   static const badLight = Color(0xFFFDECEA);
 }
 
+/// Cards and buttons use squircle corners (RoundedSuperellipseBorder), smoother than plain rounding.
 /// Satoshi for headings, Inter for everything people scan or tap (brand guidelines, page 5).
 const _display = 'Satoshi';
 const _ui = 'Inter';
@@ -77,7 +78,7 @@ ThemeData buildTheme() {
       color: Colors.white,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
+      shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: AppColors.border),
       ),
@@ -95,7 +96,9 @@ ThemeData buildTheme() {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 50),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
         textStyle: const TextStyle(
           fontFamily: _ui,
           fontWeight: FontWeight.w700,
@@ -108,7 +111,9 @@ ThemeData buildTheme() {
         minimumSize: const Size(64, 50),
         foregroundColor: AppColors.jam,
         side: const BorderSide(color: AppColors.jam),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(

@@ -38,9 +38,9 @@ function Jar({ body, className = "" }: { body: number; className?: string }) {
 /** A clipboard: a sheet of paper on a board, with the clip at the top. */
 function Clipboard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`relative rounded-2xl shadow-sm border border-border bg-bg p-2.5 pt-5 ${className}`}>
+    <div className={`relative rounded-2xl bg-cream p-2.5 pt-5 ${className}`}>
       <div aria-hidden className="absolute -top-2 left-1/2 h-5 w-16 -translate-x-1/2 rounded-md jar-lid" />
-      <div className="h-full rounded-lg border border-border bg-bg p-4">{children}</div>
+      <div className="h-full rounded-xl bg-bg p-5">{children}</div>
     </div>
   );
 }
@@ -61,7 +61,6 @@ export default function Home() {
       <section className="mulberry-pattern">
         <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-16 sm:py-24 md:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-rose">Food safety app for NZ &amp; AU food businesses</p>
             <h1 className="text-4xl font-bold leading-tight sm:text-6xl">
               JamPacked with every record your audit needs.
             </h1>
@@ -71,34 +70,29 @@ export default function Home() {
               or out in the paddock.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/store/" className="rounded-full bg-rose px-6 py-3 text-center font-semibold text-jam-dark hover:bg-white">
+              <Link href="/store/" className="rounded-2xl bg-rose px-8 py-4 text-center text-lg font-bold text-jam-dark hover:bg-white">
                 Get JamPacked
               </Link>
-              <Link href="/programmes/" className="rounded-full border border-white/40 px-6 py-3 text-center font-semibold text-white hover:bg-white/10">
+              <Link href="/programmes/" className="rounded-2xl px-6 py-4 text-center text-lg font-semibold text-white underline-offset-4 hover:underline">
                 Find your programme
               </Link>
             </div>
           </div>
-          <Image src="/hero.png" alt="" width={1200} height={803} priority className="mx-auto w-full max-w-md" />
+          <Image src="/hero.png" alt="" width={1200} height={803} priority className="hero-jar mx-auto w-full max-w-md" />
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 py-14">
-        <p className="text-sm font-semibold uppercase tracking-wide text-jam">How the jar fills up</p>
-        <h2 className="mt-1 text-2xl font-bold">From the back door to the audit</h2>
+      <section className="mx-auto max-w-5xl px-4 py-20 sm:py-24">
+        <h2 className="text-3xl font-bold sm:text-4xl">From the back door to the audit</h2>
         {/* A pantry shelf on a wide screen, a list of jars on a phone. Each step adds to the jar. */}
-        <ol className="mt-8 grid gap-6 lg:grid-cols-5 lg:gap-4">
+        <ol className="mt-10 grid gap-6 lg:grid-cols-5 lg:gap-4">
           {steps.map((s, i) => (
             <li key={s.title} className="flex gap-4 lg:flex-col lg:gap-0">
               <div className="flex h-28 w-16 shrink-0 items-end lg:h-40 lg:w-full lg:justify-center lg:border-b-4 lg:border-border">
                 <Jar body={stepJars[i]} className="w-14 lg:w-20" />
               </div>
               <div className="lg:mt-4">
-                <div className="flex items-center gap-2 font-semibold">
-                  <span aria-hidden className="text-jam">{i + 1}.</span>
-                  <h3>{s.title}</h3>
-                  {i === steps.length - 1 && <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-jam-dark">Jam packed</span>}
-                </div>
+                <h3 className="font-semibold">{s.title}</h3>
                 <p className="mt-1 text-sm text-muted">{s.body}</p>
               </div>
             </li>
@@ -107,22 +101,18 @@ export default function Home() {
         <Link href="/features/" className="mt-8 inline-block font-semibold text-jam hover:underline">See all features →</Link>
       </section>
 
-      <section className="border-t border-border bg-surface">
-        <div className="mx-auto max-w-5xl px-4 py-14">
-          <p className="text-sm font-semibold uppercase tracking-wide text-jam">Whatever goes in your jar</p>
-          <h2 className="mt-1 text-2xl font-bold">Made here, grown here</h2>
+      <section className="bg-surface">
+        <div className="mx-auto max-w-5xl px-4 py-20 sm:py-24">
+          <h2 className="text-3xl font-bold sm:text-4xl">Made here, grown here</h2>
           <p className="mt-3 max-w-2xl text-muted">
             Tell JamPacked what you do and production fits it, with its own tab, its own words and the checks your
             programme asks for on every batch.
           </p>
-          <div className="mt-8 grid gap-6 sm:grid-cols-3">
-            {operationCards.map(([heading, body], i) => (
+          <div className="mt-10 grid gap-6 sm:grid-cols-3">
+            {operationCards.map(([heading, body]) => (
               <Clipboard key={heading}>
                 <div>
-                  <span className="text-xs font-semibold uppercase tracking-wide text-jam-dark">
-                    {["Kitchen", "Production", "Harvest"][i]} tab
-                  </span>
-                  <h3 className="mt-1 font-semibold">{heading}</h3>
+                  <h3 className="font-semibold">{heading}</h3>
                   <p className="mt-2 text-sm text-muted">{body}</p>
                 </div>
               </Clipboard>
@@ -132,11 +122,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-t border-border bg-surface">
-        <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-14 md:grid-cols-2">
+      <section>
+        <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-20 sm:py-24 md:grid-cols-2">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wide text-jam">Every jar gets a label</p>
-            <h2 className="mt-1 text-2xl font-bold">Label it once. Scan it forever.</h2>
+            <h2 className="text-3xl font-bold sm:text-4xl">Label it once. Scan it forever.</h2>
             <p className="mt-3 text-muted">
               Enter a product, supply, supplier or customer once. Next time it comes up, at goods inwards, in a recipe,
               in production or on a dispatch, search for it or scan the barcode and everything is already there: name,
@@ -144,8 +133,7 @@ export default function Home() {
             </p>
           </div>
           {/* A jar label, the way the app remembers a product. */}
-          <div aria-hidden data-ui className="shadow-sm mx-auto w-full max-w-sm rounded-[2rem] border-2 border-dashed border-rose bg-bg p-6 text-ink">
-            <p className="text-xs font-semibold uppercase tracking-wide text-jam-dark">Product</p>
+          <div aria-hidden data-ui className="shadow-sm mx-auto w-full max-w-sm rounded-[2rem] border-2 border-dashed border-rose bg-surface p-6 text-ink">
             <p className="text-xl font-bold">Strawberries, 1 kg punnet</p>
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted">Unit</dt><dd>Punnet</dd>
@@ -158,10 +146,9 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-t border-border bg-surface">
-        <div className="mx-auto max-w-5xl px-4 py-14">
-          <p className="text-sm font-semibold uppercase tracking-wide text-jam">Lid off</p>
-          <h2 className="mt-1 text-2xl font-bold">See what&apos;s inside</h2>
+      <section className="bg-surface">
+        <div className="mx-auto max-w-5xl px-4 py-20 sm:py-24">
+          <h2 className="text-3xl font-bold sm:text-4xl">See what&apos;s inside</h2>
           <p className="mt-3 max-w-2xl text-muted">The real app, on a phone at the back door.</p>
           <div className="-mx-4 mt-8 flex snap-x gap-6 overflow-x-auto px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
             {[shots.receive, shots.production, shots.trace, shots.insights].map((s) => (
@@ -172,23 +159,22 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-y border-border bg-surface">
-        <div className="mx-auto max-w-5xl px-4 py-14">
-          <p className="text-sm font-semibold uppercase tracking-wide text-jam">Pick your jar size</p>
-          <h2 className="mt-1 text-2xl font-bold">Built around your programme</h2>
+      <section>
+        <div className="mx-auto max-w-5xl px-4 py-20 sm:py-24">
+          <h2 className="text-3xl font-bold sm:text-4xl">Built around your programme</h2>
           <p className="mt-3 max-w-2xl text-muted">
             Pick the National Programme your business is registered under and JamPacked asks for the checks and records
             it needs. Doing a bit of more than one? Build a custom programme from the parts that apply.
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {programmes.map((p) => (
-              <Link key={p.slug} href={`/programmes/${p.slug}/`} className="group rounded-3xl border border-border bg-bg p-5 hover:border-jam">
+              <Link key={p.slug} href={`/programmes/${p.slug}/`} className="group rounded-3xl bg-surface p-5 hover:bg-cream">
                 <div className="flex h-20 items-end gap-1.5">
                   {p.slug === "custom"
                     ? [JAR.large, JAR.medium, JAR.small].map((b) => <Jar key={b} body={b} className="w-9" />)
                     : <Jar body={programmeJar[p.slug]} className="w-11" />}
                 </div>
-                <span className="mt-4 block text-xs font-semibold uppercase tracking-wide text-jam-dark">{p.risk}</span>
+                <span className="mt-4 block text-sm text-muted">{p.risk}</span>
                 <h3 className="mt-1 font-semibold group-hover:text-jam">{p.name}</h3>
                 <p className="mt-2 text-sm text-muted">{p.summary}</p>
               </Link>
@@ -203,25 +189,25 @@ export default function Home() {
       <section className="mulberry">
         <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-12 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-2xl font-bold">Priced by the jar. NP1 is free.</h2>
+            <h2 className="text-2xl font-bold">Priced by the jar</h2>
             <p className="mt-2 max-w-xl text-white/85">
               {priceSummary()} Every paid plan has a {pricing.moneyBackDays} day money back guarantee.
             </p>
           </div>
-          <Link href="/store/" className="shrink-0 rounded-full bg-rose px-6 py-3 text-center font-semibold text-jam-dark hover:bg-white">
+          <Link href="/store/" className="shrink-0 rounded-2xl bg-rose px-6 py-3 text-center font-semibold text-jam-dark hover:bg-white">
             See pricing
           </Link>
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 py-14">
+      <section className="mx-auto max-w-5xl px-4 py-20 sm:py-24">
         <h2 className="text-2xl font-bold">Questions?</h2>
         <p className="mt-3 max-w-2xl text-muted">
           Who it&apos;s for, how it fits with your verifier, what it runs on and how licences work.
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <Link href="/faq/" className="rounded-full border border-ink/20 px-5 py-3 text-center font-semibold hover:bg-surface">Read the FAQ</Link>
-          <Link href="/contact/" className="rounded-full border border-ink/20 px-5 py-3 text-center font-semibold hover:bg-surface">Contact us</Link>
+          <Link href="/faq/" className="rounded-2xl border border-ink/20 px-5 py-3 text-center font-semibold hover:bg-surface">Read the FAQ</Link>
+          <Link href="/contact/" className="rounded-2xl border border-ink/20 px-5 py-3 text-center font-semibold hover:bg-surface">Contact us</Link>
         </div>
       </section>
     </>

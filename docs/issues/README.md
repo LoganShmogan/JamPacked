@@ -6,15 +6,15 @@ folder while developing and add to it as new problems turn up.
 | Issue | Priority | Status |
 |---|---|---|
 | [Product name, domain & business setup](branding-and-business-setup.md) | High | In progress |
-| [Hosting, backups & data location](hosting-and-backups.md) | High | Decided, not started |
-| [Move sign-in to Clerk](clerk-authentication.md) | High | Open |
-| [Account deletion vs 7-year retention](account-deletion-and-retention.md) | High | Open |
+| [Hosting, backups & data location](hosting-and-backups.md) | High | Moved to Convex Cloud (26 Nov); restore test left |
+| [Move sign-in to Clerk](clerk-authentication.md) | High | Done (v0.2.0); phone testing left |
+| [Account deletion vs 7-year retention](account-deletion-and-retention.md) | High | Done (v0.3.0) |
 | [Licences & billing with Stripe](billing-stripe.md) | High | In progress |
 | [Website (landing, pricing, legal, account)](website.md) | High | In progress |
 | [Legal documents](legal-documents.md) | High | In progress |
 | [Queries that grow with the data](growing-queries.md) | Medium | Open |
 | [Exports for large businesses](export-scalability.md) | Medium | Open |
-| [Releasing to the Play Store & App Store](app-store-release.md) | Medium | Open |
+| [Releasing to the Play Store & App Store](app-store-release.md) | High | In progress: Google Play next |
 | [Check and test before store submission](store-submission-checklist.md) | High | Open |
 | [Speed (web app first load, round trips, growing calls)](speed.md) | Medium | Open |
 | [Website & in-app usage analytics](analytics-tracking.md) | Medium | In progress |

@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://app.jampacked.co.nz">App</a> ·
   <a href="https://jampacked.co.nz">Website</a> ·
+  <a href="docs/HANDOVER.md">Handover</a> ·
   <a href="docs/DOCUMENTATION.md">Docs</a> ·
   <a href="docs/TESTING.md">Testing</a> ·
   <a href="docs/issues/README.md">Issues</a> ·

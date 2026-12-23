@@ -680,6 +680,7 @@ class _ProductionFormScreenState extends State<ProductionFormScreen> {
       ),
       body: Form(
         key: _form,
+        autovalidateMode: AutovalidateMode.onUnfocus,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -1029,6 +1030,7 @@ class _PlanBatchScreenState extends State<PlanBatchScreen> {
       ),
       body: Form(
         key: _form,
+        autovalidateMode: AutovalidateMode.onUnfocus,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -1333,6 +1335,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
           : null,
       body: Form(
         key: _form,
+        autovalidateMode: AutovalidateMode.onUnfocus,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [

@@ -40,7 +40,7 @@ export function PlanPicker() {
             ? site.appUrl
             : (checkout ?? `mailto:${site.contactEmail}?subject=${encodeURIComponent(`JamPacked ${plan.name} ${period} licence`)}`);
           return (
-            <section key={plan.key} aria-label={`${plan.name} plan`} className="flex flex-col rounded-2xl border-2 border-border bg-surface p-5 first:border-jam">
+            <section key={plan.key} aria-label={`${plan.name} plan`} className="flex flex-col rounded-2xl bg-surface p-6 first:ring-2 first:ring-jam">
               <h2 className="text-xl font-bold">{plan.name}</h2>
               <p className="mt-3">
                 {price ? (
@@ -56,7 +56,7 @@ export function PlanPicker() {
                 <p className="mt-1 text-sm font-semibold text-jam-dark">Save {formatPrice(saving)} a year</p>
               )}
               <p className="mt-3 flex-1 text-sm text-muted">{plan.summary}</p>
-              <a href={href} className="mt-5 block rounded-full bg-jam-dark px-4 py-2.5 text-center font-semibold text-on-jam hover:opacity-90">
+              <a href={href} className="mt-5 block rounded-2xl bg-jam-dark px-4 py-2.5 text-center font-semibold text-on-jam hover:opacity-90">
                 {!price ? "Start free" : checkout ? `Buy ${plan.name}` : "Get started by email"}
               </a>
             </section>

@@ -135,7 +135,10 @@ void main() {
     ) async {
       await pumpDash(tester, summary(readOnly: true));
       expect(find.text('Read-only for now'), findsOneWidget);
-      expect(find.textContaining('can still be viewed and exported'), findsOneWidget);
+      expect(
+        find.textContaining('can still be viewed and exported'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('problem day shows warnings, AU badge and in-progress audits', (
