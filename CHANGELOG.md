@@ -11,6 +11,8 @@ GitHub release notes ([DOCUMENTATION.md §17](docs/DOCUMENTATION.md#17-ci-versio
 
 ## Unreleased
 
+## 0.4.0 (2026-12-24)
+
 ### App (Android, iOS, web)
 - **A new look**, from JamPacked's brand designer Lily Corbett: a new app icon and launch screen, Deep
   Mulberry and berry pinks, and the Satoshi and Inter fonts. Pass, warning and fail keep their green, amber
