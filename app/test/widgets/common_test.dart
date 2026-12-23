@@ -316,6 +316,16 @@ void main() {
       expect(find.text('Bare'), findsOneWidget);
     });
 
+    testWidgets('AppLogo shows the app icon at the size asked for', (
+      tester,
+    ) async {
+      final size = 40.0; // not const, so the constructor runs as code
+      await tester.pumpWidget(MaterialApp(home: AppLogo(size: size)));
+      final image = tester.widget<Image>(find.byType(Image));
+      expect((image.width, image.height), (40.0, 40.0));
+      expect(image.semanticLabel, 'JamPacked');
+    });
+
     testWidgets('promptText returns trimmed text, or null on cancel', (
       tester,
     ) async {

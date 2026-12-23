@@ -324,7 +324,7 @@ class InfoRow extends StatelessWidget {
 
 /// The JamPacked app icon: the jar on Deep Mulberry, with rounded corners.
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 48});
+  const AppLogo({super.key, required this.size});
 
   final double size;
 
