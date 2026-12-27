@@ -19,6 +19,7 @@ import type * as correctiveActions from "../correctiveActions.js";
 import type * as customProgrammes from "../customProgrammes.js";
 import type * as dashboard from "../dashboard.js";
 import type * as deliveries from "../deliveries.js";
+import type * as demo from "../demo.js";
 import type * as exportData from "../exportData.js";
 import type * as http from "../http.js";
 import type * as lib_audit from "../lib/audit.js";
@@ -64,6 +65,7 @@ declare const fullApi: ApiFromModules<{
   customProgrammes: typeof customProgrammes;
   dashboard: typeof dashboard;
   deliveries: typeof deliveries;
+  demo: typeof demo;
   exportData: typeof exportData;
   http: typeof http;
   "lib/audit": typeof lib_audit;
