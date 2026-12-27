@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Analytics } from "@/components/Analytics";
 import { JsonLd } from "@/components/JsonLd";
 import { legalDocs } from "@/lib/legal";
-import { organization } from "@/lib/seo";
+import { ogImage, organization } from "@/lib/seo";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -27,9 +27,9 @@ export const metadata: Metadata = {
   // Each page sets its own canonical URL (pageMetadata in lib/seo.ts); one here would leak to every page.
   openGraph: {
     title: "JamPacked", description: site.description, siteName: site.name,
-    images: ["/og.png"], locale: "en_NZ", type: "website",
+    images: [ogImage], locale: "en_NZ", type: "website",
   },
-  twitter: { card: "summary_large_image", title: "JamPacked", description: site.description, images: ["/og.png"] },
+  twitter: { card: "summary_large_image", title: "JamPacked", description: site.description, images: [ogImage] },
 };
 
 export const viewport: Viewport = {

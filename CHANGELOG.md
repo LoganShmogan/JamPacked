@@ -11,6 +11,11 @@ GitHub release notes ([DOCUMENTATION.md §17](docs/DOCUMENTATION.md#17-ci-versio
 
 ## Unreleased
 
+## 0.4.2 (2026-12-27)
+
+### Website
+- Sharper preview image when jampacked.co.nz is shared on Facebook, LinkedIn or in messages.
+
 ## 0.4.1 (2026-12-27)
 
 ### Behind the scenes
