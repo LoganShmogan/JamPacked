@@ -3,14 +3,17 @@
 import type { Metadata } from "next";
 import { formatPrice, pricing, site } from "./site";
 
+/** The social preview, at twice the 1200x630 minimum so it stays sharp on phones and high-resolution screens. */
+export const ogImage = { url: "/og.png", width: 2400, height: 1260, alt: "JamPacked" };
+
 /** A page's title, description, canonical URL and social preview, all pointing at the same path. */
 export function pageMetadata(path: string, title: string, description: string): Metadata {
   return {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { title, description, url: path, siteName: site.name, images: ["/og.png"], locale: "en_NZ", type: "website" },
-    twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
+    openGraph: { title, description, url: path, siteName: site.name, images: [ogImage], locale: "en_NZ", type: "website" },
+    twitter: { card: "summary_large_image", title, description, images: [ogImage] },
   };
 }
 
