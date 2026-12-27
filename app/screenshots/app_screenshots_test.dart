@@ -3,6 +3,10 @@
 //
 //   flutter test screenshots
 //
+// Google Play's store screenshots (1080x1920, at most 2:1) go to docs/store/play/ instead:
+//
+//   flutter test screenshots --dart-define=PLAY=true
+//
 // It always rewrites the images: the demo data is dated relative to today (use-by dates, "made at"
 // times, the greeting), so there's nothing stable to compare against.
 import 'dart:io';
@@ -25,8 +29,10 @@ import 'package:provider/provider.dart';
 import '../test/fixtures.dart';
 import '../test/helpers.dart';
 
-const out = '../../web/public/screenshots';
-const phone = Size(390, 844);
+const play = bool.fromEnvironment('PLAY');
+const out = play ? '../../docs/store/play' : '../../web/public/screenshots';
+const phone = play ? Size(360, 640) : Size(390, 844);
+const ratio = play ? 3.0 : 2.0;
 
 ByteData _font(String path) =>
     ByteData.sublistView(File(path).readAsBytesSync());
@@ -271,8 +277,8 @@ Future<void> shoot(WidgetTester tester, Widget screen) async {
   final convex = FakeConvex(demo);
   final auth = signedIn(convex, role: 'manager');
   auth.business = Business('b1', 'Kai Bakery', 'NP2', 'manager');
-  tester.view.physicalSize = phone * 2;
-  tester.view.devicePixelRatio = 2;
+  tester.view.physicalSize = phone * ratio;
+  tester.view.devicePixelRatio = ratio;
   addTearDown(tester.view.reset);
   debugDisableShadows = false; // real shadows, not test outlines
   // The theme names the brand fonts; emoji (flags) fall back to Noto.

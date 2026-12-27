@@ -10,7 +10,12 @@ release.
 Most staff will use the app on a phone in the chiller or at the back door, so the store apps are the main
 way customers will use it.
 
-## Next steps (updated 21 Dec 2026)
+## Next steps (updated 27 Dec 2026)
+Done 27 Dec: Play Console account, app created, App content declarations, store listing (assets and text in
+[docs/store/play/](../store/play/listing.md)), production clean-up, demo account (`demo:fill`), and v0.4.1 on
+Play internal testing. Left: steps 3, 5, 8 and 9 below.
+
+Original plan (21 Dec 2026):
 Google Play is the goal; the App Store follows once a Mac or macOS CI is sorted. Every store requirement
 that needs code was done in v0.3.0, and the app and website carry the new branding. What's left, in order:
 
@@ -31,7 +36,7 @@ that needs code was done in v0.3.0, and the app and website carry the new brandi
 
 ## To do
 Accounts & listings:
-- [ ] Google Play developer account (one-off fee) and Apple Developer Program (yearly fee), both as an
+- [x] Google Play developer account (27 Dec 2026). [ ] Apple Developer Program (yearly fee), both as an
   organisation (Save Point Limited), which needs a D-U-N-S number: start early. A *personal* Play account
   would first need a closed test with 12+ testers for 14 days. *Check both at sign-up.*
 - [x] App name (JamPacked), bundle ID / application ID (`nz.co.jampacked.app`), icons (rebranded 21 Dec 2026)
@@ -41,7 +46,7 @@ Accounts & listings:
 - [ ] Play: content rating, target audience, app access (the demo login), account deletion URL.
   Apple: age rating, support URL (`https://jampacked.co.nz/help/`), review notes (B2B, no purchasing in
   the app, guideline 3.1.3(f)), and either Apple's standard EULA or Apple's minimum terms in ours
-- [ ] Privacy policy URL (what's collected, where it's stored, how long; see
+- [x] Privacy policy URL (set in Play, 27 Dec 2026) (what's collected, where it's stored, how long; see
   [hosting-and-backups.md](hosting-and-backups.md))
 - [ ] Google Play data-safety form and Apple privacy "nutrition label"
 
@@ -60,7 +65,7 @@ Requirements that need code:
   removed (6 Nov 2026)
 - [x] "Product data from Open Food Facts" where looked-up products show and on the Legal page (v0.3.0).
   Still to do: mention it in the store listings (ODbL; [legal-research.md §4](../legal-research.md)). The custom User-Agent is done (`products.ts`)
-- [ ] Demo account for the store reviewers
+- [x] Demo account for the store reviewers (demo@jampacked.co.nz, Demo Bakery, filled with `demo:fill`)
 
 Builds:
 - [x] Android release signing with the upload keystore (v0.3.0). The keystore and a `key.properties`
