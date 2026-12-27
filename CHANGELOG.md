@@ -11,6 +11,8 @@ GitHub release notes ([DOCUMENTATION.md §17](docs/DOCUMENTATION.md#17-ci-versio
 
 ## Unreleased
 
+## 0.4.1 (2026-12-27)
+
 ### Behind the scenes
 - `demo:fill`, run from the Convex dashboard, fills an empty business with a week of realistic bakery records, for
   the Google Play and App Store reviewers' demo account.
